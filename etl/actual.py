@@ -202,12 +202,11 @@ def main() -> int:
     output_path = OUTPUT_ROOT / filename
     output_path.touch(exist_ok=False)
     seen: dict[str, float] = {}
-    baselined_products: set[str] = set()
     schema: list[str] | None = None
     timeout = httpx.Timeout(connect=20.0, read=180.0, write=30.0, pool=30.0)
     LOGGER.info("Conexión a MongoDB verificada: %s:%s/%s.%s", mongo_host, mongo_port, database_name, collection_name)
     LOGGER.info(
-        "Polling iniciado; el primer sondeo de cada producto solo establece la línea base. "
+        "Polling iniciado; se recupera la ventana reciente mediante upserts. "
         "Salida CSV: %s; intervalo: %s s",
         output_path,
         args.interval_seconds,
@@ -221,7 +220,6 @@ def main() -> int:
                 new_documents: list[dict[str, object]] = []
                 event_keys: list[tuple[str, str]] = []
                 counts = {product: 0 for product in PRODUCTS}
-                baseline_counts = {product: 0 for product in PRODUCTS}
                 poll_headers: dict[str, list[str]] = {}
                 poll_records: list[tuple[str, list[str], dict[str, str]]] = []
 
@@ -261,11 +259,6 @@ def main() -> int:
                     malformed = 0
                     for product, header, row in poll_records:
                         key = fingerprint(product, row)
-                        if product not in baselined_products:
-                            if key not in seen:
-                                seen[key] = now
-                                baseline_counts[product] += 1
-                            continue
                         if key in seen:
                             continue
                         try:
@@ -276,7 +269,6 @@ def main() -> int:
                         new_documents.append(mongo_document(product, key, output_row))
                         new_rows.append(output_row)
                         event_keys.append((product, key))
-                    baselined_products.update(poll_headers)
                     if malformed:
                         LOGGER.warning("Filas omitidas por fecha/hora inválida: %s", malformed)
 
@@ -304,9 +296,7 @@ def main() -> int:
                 total = sum(counts.values())
                 timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
                 print(
-                    f"{timestamp} | línea base NOAA-20: {baseline_counts['VIIRS_NOAA20_NRT']} | "
-                    f"NOAA-21: {baseline_counts['VIIRS_NOAA21_NRT']} | "
-                    f"nuevas NOAA-20: {counts['VIIRS_NOAA20_NRT']} | "
+                    f"{timestamp} | nuevas NOAA-20: {counts['VIIRS_NOAA20_NRT']} | "
                     f"NOAA-21: {counts['VIIRS_NOAA21_NRT']} | nuevas: {total}",
                     flush=True,
                 )

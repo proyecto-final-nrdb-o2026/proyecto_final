@@ -6,7 +6,7 @@ Proyecto del curso **Bases de Datos No Relacionales (Otoño 2026)**. El objetivo
 
 El *Fire Information for Resource Management System* (FIRMS) de NASA distribuye detecciones de fuegos activos y otras anomalías térmicas derivadas de sensores satelitales. Cada fila identifica un píxel donde se detectó una anomalía, con coordenadas, momento de adquisición y mediciones asociadas. **Una detección no equivale necesariamente a un incendio distinto, a su ubicación exacta ni a su superficie quemada**: el punto representa el centro del píxel observado y pueden existir otras fuentes de calor o falsos positivos.
 
-El alcance inicial consulta datos **VIIRS de NOAA-20 y NOAA-21 a escala mundial**; S-NPP y MODIS no se incluyen en esta etapa. NASA FIRMS publica resultados de la API en **lotes CSV**, no mediante un flujo de eventos individual de tipo push. `etl/actual.py` consulta cada minuto, establece una línea base al arrancar, identifica filas nuevas durante esa ejecución y las inserta en MongoDB. La cadencia real de publicación, las correcciones y el caudal sostenido deben medirse.
+El alcance inicial consulta datos **VIIRS de NOAA-20 y NOAA-21 a escala mundial**; S-NPP y MODIS no se incluyen en esta etapa. NASA FIRMS publica resultados de la API en **lotes CSV**, no mediante un flujo de eventos individual de tipo push. `etl/actual.py` consulta cada minuto, reprocesa la ventana reciente al arrancar e inserta en MongoDB las filas que no estaban guardadas. La cadencia real de publicación, las correcciones y el caudal sostenido deben medirse.
 
 ### Enlaces oficiales
 
@@ -48,7 +48,7 @@ Estos 13 atributos están descritos en la tabla de NASA para VIIRS NRT. Una prue
 La arquitectura procesa detecciones globales **VIIRS de NOAA-20 y NOAA-21** publicadas por NASA FIRMS. La infraestructura local y la ingesta inicial están disponibles; el resto del flujo se completará en ramas de trabajo coordinadas.
 
 ### Flujo de Datos
-1. **Ingesta (Python, implementada inicialmente):** `etl/actual.py` consulta NOAA-20/21 NRT cada minuto, omite la línea base inicial y hace upsert de nuevas filas en `firms.events`. Guarda además un CSV con los documentos insertados en esa sesión. La autenticación actual usa el usuario root local; se reemplazará por una cuenta de servicio con privilegios mínimos.
+1. **Ingesta (Python, implementada inicialmente):** `etl/actual.py` consulta NOAA-20/21 NRT cada minuto y hace upsert de las filas de la ventana reciente en `firms.events`, incluso en el primer sondeo. Guarda además un CSV con los documentos insertados en esa sesión. La autenticación actual usa el usuario root local; se reemplazará por una cuenta de servicio con privilegios mínimos.
 2. **Capa Operativa y Seguridad (MongoDB):** El compose levanta `mongos`, dos shards y sus replica sets. El acceso de usuarios de aplicación con roles independientes (**RBAC**) está pendiente. Índices de consulta, clave de shard y permisos de lectura/escritura se deben acordar con las ramas de ingesta, Spark y mapa antes de aplicarlos.
 3. **Procesamiento histórico (Apache Spark, pendiente):** Leerá el archivo entregado por FIRMS Archive Download, normalizará tipos y `acq_date`/`acq_time`, y producirá consultas analíticas. No debe borrar ni modificar el CSV original.
 4. **Capa Analítica (Parquet en MinIO, pendiente):** Spark escribirá resultados limpios/enriquecidos como Parquet en el bucket `firms-analytics`; el esquema y la estrategia de particionado deben quedar documentados.
@@ -154,7 +154,7 @@ El script valida que el CSV tenga columnas de coordenadas (o que el ZIP sea legi
 
 ### Polling de datos recientes
 
-`etl/actual.py` primero verifica la conexión con MongoDB (`MONGO_HOST`, `MONGO_PORT`, usuario/contraseña de `.env`, autenticación en `admin`). Si Mongo responde, consulta cada minuto los productos NRT de NOAA-20 y NOAA-21 en el área mundial. El primer sondeo de cada producto solo establece la línea base y descarta las detecciones que ya estaban publicadas; después inserta en `firms.events` las filas nuevas con `acq_date` + `acq_time` combinados en `acq_datetime_utc` UTC. El `_id` determinista evita duplicar una fila idéntica si se reinicia el proceso. También conserva en CSV los eventos efectivamente insertados en `data/raw/firms/actual/extraction-<inicio-UTC>.csv`. La consola informa la línea base del primer sondeo y, después, los conteos de inserciones por satélite.
+`etl/actual.py` primero verifica la conexión con MongoDB (`MONGO_HOST`, `MONGO_PORT`, usuario/contraseña de `.env`, autenticación en `admin`). Si Mongo responde, consulta cada minuto los productos NRT de NOAA-20 y NOAA-21 en el área mundial y procesa también el primer sondeo. Inserta en `firms.events` las filas que aún no existían, con `acq_date` + `acq_time` combinados en `acq_datetime_utc` UTC. El `_id` determinista evita duplicar una fila idéntica si se reinicia el proceso. También conserva en CSV los eventos efectivamente insertados en `data/raw/firms/actual/extraction-<inicio-UTC>.csv`. La consola informa los conteos de inserciones por satélite. En una base vacía, el primer sondeo puede insertar decenas de miles de filas y tardar más que los siguientes.
 
 Con `MAP_KEY` configurada en `.env`, inicia el polling desde la raíz del proyecto:
 
@@ -162,7 +162,9 @@ Con `MAP_KEY` configurada en `.env`, inicia el polling desde la raíz del proyec
 uv run python etl/actual.py
 ```
 
-Detén con `Ctrl+C`. Para cambiar el intervalo o el área, consulta `uv run python etl/actual.py --help`. La línea base vive en memoria y se vuelve a establecer al reiniciar. MongoDB usa un `_id` determinista derivado de la fila y el producto para evitar duplicados entre ejecuciones; si cambia cualquier campo de origen, se guarda como un documento distinto. La consola cuenta inserciones nuevas en MongoDB.
+Detén con `Ctrl+C`. Para cambiar el intervalo o el área, consulta `uv run python etl/actual.py --help`. Al reiniciar se vuelve a consultar la ventana de un día: las filas todavía disponibles se recuperan mediante upsert y MongoDB evita duplicar filas idénticas. No se garantiza recuperar detecciones que ya hayan salido de esa ventana, ni pérdida cero ante todos los fallos; esto requiere pruebas adicionales. El `_id` depende de la fila y el producto: si cambia cualquier campo de origen, se guarda como un documento distinto. La consola cuenta inserciones nuevas en MongoDB.
+
+El 2 de diciembre de 2026 se detuvo el consumidor de prueba durante aproximadamente diez minutos. Se consultó FIRMS hasta observar cuatro filas nuevas de NOAA-21 y, al reiniciar, las cuatro se encontraron en MongoDB; el siguiente sondeo no insertó filas adicionales. La prueba muestra recuperación en ese escenario concreto, no ausencia general de pérdida ni tolerancia a fallos de MongoDB.
 
 ## Caudal y viabilidad del requisito de stream
 
