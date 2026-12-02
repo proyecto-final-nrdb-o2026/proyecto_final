@@ -179,6 +179,8 @@ def mongo_document(
 def main() -> int:
     args = parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    # FIRMS embeds MAP_KEY in the URL, which httpx logs at INFO level.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     if args.interval_seconds <= 0:
         LOGGER.error("--interval-seconds debe ser mayor que cero.")
         return 2
