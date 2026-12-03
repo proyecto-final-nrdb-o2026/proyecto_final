@@ -170,6 +170,7 @@ def mongo_document(
     document: dict[str, object] = dict(output_row)
     document["_id"] = key
     document["source_product"] = product
+    document["ingested_at"] = datetime.now(timezone.utc)
     document["acq_datetime_utc"] = datetime.fromisoformat(
         output_row["acq_datetime_utc"].replace("Z", "+00:00")
     )

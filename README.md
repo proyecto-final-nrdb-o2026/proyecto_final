@@ -1,6 +1,6 @@
 # Proyecto final: detecciones de incendios y anomalías térmicas con NASA FIRMS
 
-Proyecto del curso **Bases de Datos No Relacionales (Otoño 2026)**. El objetivo es construir y documentar una arquitectura distribuida que convierta detecciones satelitales publicadas por [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) en datos operativos y analíticos. La infraestructura local y un polling inicial con escritura en MongoDB ya están implementados. El control de accesos, la carga histórica a MongoDB, el análisis con Spark/Parquet y el mapa con retraso de una hora son frentes pendientes.
+Proyecto del curso **Bases de Datos No Relacionales (Otoño 2026)**. El objetivo es construir y documentar una arquitectura distribuida que convierta detecciones satelitales publicadas por [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) en datos operativos y analíticos. La infraestructura local y un polling inicial con escritura en MongoDB ya están implementados. El control de accesos, la carga histórica a MongoDB, el análisis con Spark/Parquet y el mapa son frentes pendientes.
 
 ## Fuente de datos y alcance preliminar
 
@@ -52,7 +52,7 @@ La arquitectura procesa detecciones globales **VIIRS de NOAA-20 y NOAA-21** publ
 2. **Capa Operativa y Seguridad (MongoDB):** El compose levanta `mongos`, dos shards y sus replica sets. El acceso de usuarios de aplicación con roles independientes (**RBAC**) está pendiente. Índices de consulta, clave de shard y permisos de lectura/escritura se deben acordar con las ramas de ingesta, Spark y mapa antes de aplicarlos.
 3. **Procesamiento histórico (Apache Spark, pendiente):** Leerá el archivo entregado por FIRMS Archive Download, normalizará tipos y `acq_date`/`acq_time`, y producirá consultas analíticas. No debe borrar ni modificar el CSV original.
 4. **Capa Analítica (Parquet en MinIO, pendiente):** Spark escribirá resultados limpios/enriquecidos como Parquet en el bucket `firms-analytics`; el esquema y la estrategia de particionado deben quedar documentados.
-5. **Mapa con retraso de una hora (pendiente):** Un backend consumirá eventos de MongoDB y mostrará puntos en el mapa. Para medir el retraso desde la ingesta con exactitud, los documentos necesitan `ingested_at` UTC; esa marca aún no se guarda en `etl/actual.py` y debe acordarse con la rama de ingesta antes de implementar el filtro de 60 minutos.
+5. **Mapa (pendiente):** Un backend consumirá eventos de MongoDB y mostrará puntos en el mapa. El responsable de la visualización propone mostrar las detecciones al recibirlas, sin retraso artificial, con una animación para las nuevas; esta propuesta debe coordinarse con el equipo. Los documentos nuevos incluyen `ingested_at` UTC, distinto de la hora de observación; los documentos anteriores pueden no tenerlo.
 
 ## Entorno local reproducible
 
@@ -178,9 +178,9 @@ Las detecciones pueden omitirse por nubosidad, humo, cobertura vegetal, tamaño 
 
 1. **Validación de la fuente:** fijar productos y región, capturar encabezados reales, medir varios días de datos y acordar con el profesor el mecanismo de conversión de lotes a eventos.
 2. **Infraestructura:** documentar y desplegar una base NoSQL operativa con replicación y sharding, una capa analítica apropiada, control de accesos, diagramas y una justificación explícita en términos de CAP. La infraestructura local usa MongoDB para la capa operacional, Spark para procesamiento y Parquet en MinIO para la capa analítica.
-3. **Ingesta:** el polling y el upsert inicial están implementados. Falta una cuenta de servicio de privilegios mínimos, el marcador **ingested_at**, manejo de revisiones, métricas persistentes y evaluación de pérdida/recuperación.
+3. **Ingesta:** el polling, el upsert y el marcador `ingested_at` para documentos nuevos están implementados. Falta una cuenta de servicio de privilegios mínimos, manejo de revisiones, métricas persistentes y evaluación de pérdida/recuperación.
 4. **Procesamiento:** falta cargar el archivo histórico en Spark, normalizar y tipar los datos, producir Parquet en MinIO y conservar trazabilidad.
-5. **Visualización:** falta el mapa y acordar el filtro de una hora usando una marca de tiempo explícita.
+5. **Visualización:** falta el mapa y acordar con el equipo la política de presentación y actualización de detecciones.
 6. **Resultados:** ejecutar al menos cinco consultas analíticas complejas, explicar hallazgos e impacto, y mostrar la evolución desde el CSV crudo hasta la información transformada.
 
 El código, las instrucciones, las decisiones de diseño, los diagramas y los resultados se incorporarán a este repositorio conforme se implementen. Este README distingue entre infraestructura local disponible, ingesta inicial y componentes aún pendientes.
@@ -194,7 +194,7 @@ Partan de la misma versión actualizada de main y asignen una persona responsabl
 | Rama sugerida | Responsable | Alcance principal |
 | --- | --- | --- |
 | **feature/mongo-rbac** | Control de accesos | Usuarios/roles de aplicación, inicialización segura, variables de entorno y conexión del consumidor con el usuario de ingesta. |
-| **feature/mapa-delay-1h** | Mapa | Servicio/API del mapa, conexión Mongo de solo lectura, interfaz y política de retraso de una hora. |
+| **feature/mapa-delay-1h** | Mapa | Servicio/API del mapa, conexión Mongo de solo lectura e interfaz; política de presentación por coordinar con el equipo. |
 | **feature/spark-historico-parquet** | Análisis histórico | Lectura del archivo bajo **data/raw/firms/historic/**, procesamiento Spark, consultas y salida Parquet en MinIO. |
 
 Antes de crear las ramas, integren y hagan commit en main del estado actual de este repositorio, incluidos los nuevos scripts y documentación. Mantengan la edición del README a cargo de una sola persona de integración. La rama RBAC será responsable de docker-compose.yaml y de los scripts de inicialización Mongo; las demás ramas deben pedirle los cambios que necesiten en esos archivos. Si un componente necesita cambios compartidos, acuerden el contrato y el archivo responsable antes de editarlo. Agreguen documentación específica por componente en docs/ para evitar que varias ramas reescriban el README a la vez. No agreguen .env, archivos históricos ni resultados generados: data/ y los secretos locales están excluidos de Git.
@@ -204,7 +204,7 @@ Antes de crear las ramas, integren y hagan commit en main del estado actual de e
 - **MongoDB:** el router local es localhost:27017; la base y colección actuales son firms.events. En Compose los servicios usan mongo-router:27017.
 - **Documento actual:** _id es un SHA-256 determinista de la fila original y el producto FIRMS; source_product contiene VIIRS_NOAA20_NRT o VIIRS_NOAA21_NRT; acq_datetime_utc es una fecha BSON UTC. Los demás campos FIRMS se guardan por ahora como cadenas. Una fila corregida con cambios de contenido obtiene otro _id.
 - **Seguridad:** el consumidor actual conecta con credenciales root locales. La rama RBAC debe definir nombres de variables y roles de servicio, y coordinar el cambio de etl/actual.py para que escriba con el usuario de ingesta. El mapa debe tener solo lectura; no compartan las credenciales root con servicios.
-- **Retraso del mapa:** el documento todavía no tiene ingested_at. Antes de bifurcar, acuerden si la persona de integración hará un commit pequeño en etl/actual.py para agregar esa marca UTC, o si la rama de RBAC la incluirá junto con la conexión del consumidor. Para retrasar desde la recepción, el filtro será ingested_at <= now - 1 hour. No sustituyan esta marca por acq_datetime_utc: son momentos distintos. Si la intención era retrasar una hora desde la observación satelital, documenten esa semántica antes de fijar el filtro.
+- **Marca de ingesta y mapa:** los documentos nuevos incluyen `ingested_at` UTC, asignado al preparar cada documento para su inserción; `$setOnInsert` conserva el valor original al repetir un sondeo. Los documentos anteriores pueden carecer de esta marca y no se les atribuye una hora inventada. Es distinta de `acq_datetime_utc`, que representa la observación satelital. El responsable del mapa propone mostrar los datos al recibirlos, sin retraso artificial; el equipo debe coordinar la decisión.
 - **Histórico y Spark:** etl/historic.py coloca el archivo original en data/raw/firms/historic/; los nombres incluyen un timestamp. El Spark job debe aceptar esa ruta como entrada, preservar el original y documentar esquema, campos derivados, particiones y ubicación de salida bajo el bucket firms-analytics. El Compose Spark actual no monta data/; para ejecutar dentro de Docker habrá que acordar un volumen o un mecanismo de entrega del archivo.
 - **Esquema analítico:** antes de mergear, acuerden nombres/tipos de campos, columnas particionadas de Parquet, comportamiento ante correcciones y si el mapa lee directamente Mongo o una API intermedia.
 
@@ -235,4 +235,4 @@ git merge --no-ff origin/feature/mongo-rbac
 git push origin main
 ~~~
 
-Después de cada integración, comprueben conexión/autorización Mongo, la lectura del CSV histórico, la escritura Parquet en MinIO y que el mapa realmente oculte eventos hasta cumplir el retraso acordado.
+Después de cada integración, comprueben conexión/autorización Mongo, la lectura del CSV histórico, la escritura Parquet en MinIO y que el mapa respete la política de presentación acordada.

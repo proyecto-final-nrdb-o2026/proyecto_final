@@ -4,6 +4,7 @@ import os
 import tempfile
 import types
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -32,6 +33,7 @@ class RecoveryTest(unittest.TestCase):
         product = "VIIRS_NOAA20_NRT"
         collection = MemoryCollection()
         client = types.SimpleNamespace(close=lambda: None)
+        first_ingested_at = None
 
         with tempfile.TemporaryDirectory() as directory:
             for index, rows in enumerate(([old], [old, new], [old, new])):
@@ -46,8 +48,16 @@ class RecoveryTest(unittest.TestCase):
                      patch("sys.argv", ["actual.py"]), \
                      contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(actual.main(), 0)
+                old_document = collection.documents[actual.fingerprint(product, old)]
+                self.assertIsInstance(old_document.get("ingested_at"), datetime)
+                self.assertEqual(old_document["ingested_at"].utcoffset(), timezone.utc.utcoffset(None))
+                if first_ingested_at is None:
+                    first_ingested_at = old_document["ingested_at"]
+                else:
+                    self.assertEqual(old_document["ingested_at"], first_ingested_at)
 
         self.assertEqual(set(collection.documents), {actual.fingerprint(product, old), actual.fingerprint(product, new)})
+        self.assertIsInstance(collection.documents[actual.fingerprint(product, new)].get("ingested_at"), datetime)
 
 
 if __name__ == "__main__":
