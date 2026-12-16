@@ -1,6 +1,6 @@
 # Proyecto final: detecciones de incendios y anomalías térmicas con NASA FIRMS
 
-Proyecto del curso **Bases de Datos No Relacionales (Otoño 2026)**. El objetivo es construir y documentar una arquitectura distribuida que convierta detecciones satelitales publicadas por [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) en datos operativos y analíticos. La infraestructura local y un polling inicial con escritura en MongoDB ya están implementados. El control de accesos, la carga histórica a MongoDB, el análisis con Spark/Parquet y el mapa son frentes pendientes.
+Proyecto del curso **Bases de Datos No Relacionales (Otoño 2026)**. El pipeline convierte los CSV recientes e históricos de [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) en eventos operativos en MongoDB y datasets Parquet en MinIO mediante Apache Spark.
 
 ## Fuente de datos y alcance preliminar
 
@@ -21,9 +21,9 @@ La API Area utiliza una clave `MAP_KEY` y permite solicitar CSV con una fuente, 
 
 Los sensores VIIRS a bordo de NOAA-20 y NOAA-21 producen las observaciones satelitales; NASA LANCE FIRMS procesa y distribuye las detecciones de incendios activos para su consulta. Los datos NRT se publican después del paso del satélite y su latencia global puede ser de hasta unas horas según el producto y la disponibilidad. La periodicidad de publicación no equivale a una detección nueva por segundo en cada instante.
 
-## Diccionario de datos preliminar: VIIRS NRT
+## Diccionario de datos VIIRS
 
-Las definiciones siguientes proceden de la [tabla oficial de atributos de NASA](https://www.earthdata.nasa.gov/data/tools/firms/active-fire-data-attributes-modis-viirs). Los nombres y campos exactos del CSV de la API se contrastarán con una respuesta guardada para cada producto antes de cerrar el esquema de ingesta. En los servicios web NASA también denomina `brightness` a `bright_ti4` y `brightness_2` a `bright_ti5`.
+Los CSV NRT probados contienen 14 atributos de origen y los CSV históricos agregan `type`. Algunos servicios web usan los alias `brightness` para `bright_ti4` y `brightness_2` para `bright_ti5`. [Descripción del producto VIIRS de FIRMS](https://firms.modaps.eosdis.nasa.gov/content/descriptions/FIRMS_VIIRS_Firehotspots.html).
 
 | Campo | Naturaleza | Descripción |
 | --- | --- | --- |
@@ -35,24 +35,42 @@ Las definiciones siguientes proceden de la [tabla oficial de atributos de NASA](
 | `acq_date` | Temporal | Fecha de adquisición de la detección. |
 | `acq_time` | Temporal | Hora de adquisición en UTC; debe interpretarse junto con `acq_date`. |
 | `satellite` | Cualitativa | Plataforma de origen, por ejemplo `N20` o `N21`. |
+| `instrument` | Cualitativa | Instrumento que realizó la observación, VIIRS para estos productos. |
 | `confidence` | Cualitativa | Confianza VIIRS baja, nominal o alta; no es un porcentaje como en MODIS. |
 | `version` | Cualitativa | Colección y modalidad de procesamiento del producto. |
 | `bright_ti5` (`brightness_2` en servicios web) | Cuantitativa | Temperatura de brillo del canal VIIRS I-5, en kelvin. |
 | `frp` | Cuantitativa | Potencia radiativa estimada del píxel, en megavatios (MW). |
 | `daynight` | Cualitativa | Indicador de observación diurna (`D`) o nocturna (`N`). |
+| `type` | Cualitativa | Clasificación del producto histórico. `0` indica posible incendio de vegetación, `1` volcán activo, `2` otra fuente fija terrestre y `3` detección sobre agua. |
 
-Estos 13 atributos están descritos en la tabla de NASA para VIIRS NRT. Una prueba previa comunicada por el equipo reportó **14 columnas en una respuesta de FIRMS**; la columna adicional y las diferencias de nombre quedan pendientes de comprobar directamente en la respuesta de la API. La fuente no ofrece un campo de texto libre como parte de este diccionario preliminar. Las series temporales se construirán combinando `acq_date` y `acq_time` en UTC, distinguiendo la hora de observación de la de publicación e ingesta cuando esas marcas se registren en el pipeline.
+La fuente no ofrece texto libre. El CSV conserva fecha y hora por separado. En MongoDB y Parquet, `acq_datetime_utc` indica la observación e `ingested_at` indica cuándo la recogió el pipeline. FIRMS no incluye la hora exacta de publicación en cada fila.
 
 ## Arquitectura objetivo
 
-La arquitectura procesa detecciones globales **VIIRS de NOAA-20 y NOAA-21** publicadas por NASA FIRMS. La infraestructura local y la ingesta inicial están disponibles; el resto del flujo se completará en ramas de trabajo coordinadas.
+La arquitectura procesa detecciones VIIRS de NOAA-20 y NOAA-21, con los productos recientes NRT y los productos históricos SP identificados por separado.
 
 ### Flujo de Datos
-1. **Ingesta (Python, implementada inicialmente):** `etl/actual.py` consulta NOAA-20/21 NRT cada minuto y hace upsert de las filas de la ventana reciente en `firms.events`, incluso en el primer sondeo. Guarda además un CSV con los documentos insertados en esa sesión. La autenticación actual usa el usuario root local; se reemplazará por una cuenta de servicio con privilegios mínimos.
-2. **Capa Operativa y Seguridad (MongoDB):** El compose levanta `mongos`, dos shards y sus replica sets. El acceso de usuarios de aplicación con roles independientes (**RBAC**) está pendiente. Índices de consulta, clave de shard y permisos de lectura/escritura se deben acordar con las ramas de ingesta, Spark y mapa antes de aplicarlos.
-3. **Procesamiento histórico (Apache Spark, pendiente):** Leerá el archivo entregado por FIRMS Archive Download, normalizará tipos y `acq_date`/`acq_time`, y producirá consultas analíticas. No debe borrar ni modificar el CSV original.
-4. **Capa Analítica (Parquet en MinIO, pendiente):** Spark escribirá resultados limpios/enriquecidos como Parquet en el bucket `firms-analytics`; el esquema y la estrategia de particionado deben quedar documentados.
-5. **Mapa (pendiente):** Un backend consumirá eventos de MongoDB y mostrará puntos en el mapa. El responsable de la visualización propone mostrar las detecciones al recibirlas, sin retraso artificial, con una animación para las nuevas; esta propuesta debe coordinarse con el equipo. Los documentos nuevos incluyen `ingested_at` UTC, distinto de la hora de observación; los documentos anteriores pueden no tenerlo.
+
+```mermaid
+flowchart LR
+    API["API FIRMS · CSV recientes"] --> Poll["Sondeo Python"]
+    Archive["FIRMS Archive · CSV históricos"] --> Import["Carga CSV por CSV"]
+    Poll --> Mongo["MongoDB · firms.events"]
+    Import --> Mongo
+    Mongo --> Spark["Spark · tipos, deduplicación y calidad"]
+    Spark --> MinIO["MinIO · versiones Parquet"]
+```
+
+1. **Ingesta en Python.** `etl/actual.py` sondea FIRMS y `etl/load_history.py` recorre los CSV históricos de uno en uno. Ambos hacen upsert en `firms.events`, conservan la fila cruda y combinan fecha y hora de adquisición como fecha BSON UTC. Los registros históricos nuevos incluyen archivo y línea de origen.
+2. **Capa operativa.** MongoDB distribuye `firms.events` por `_id` entre dos shards con tres réplicas cada uno. El índice compuesto por producto y hora de adquisición facilita buscar observaciones de un producto por intervalo.
+3. **Procesamiento distribuido.** Spark lee MongoDB, convierte los campos analíticos a tipos nativos, normaliza categorías, deduplica por identidad de origen y valida fechas y coordenadas.
+4. **Capa analítica.** Spark publica detecciones y rechazos en Parquet en el bucket privado `firms-analytics`. El `event_id` en Parquet corresponde a `_id` en MongoDB.
+
+### Control de acceso y CAP
+
+MongoDB autentica el tráfico entre nodos con un keyfile y exige autenticación mediante cuentas separadas. `firms_ingest` puede leer, insertar y actualizar la colección y `firms_spark` puede leerla y consultar estadísticas. MinIO reserva su cuenta administrativa para la inicialización y da a Spark acceso únicamente al bucket analítico. La configuración publica los servicios en localhost y usa la red privada de Compose para el tráfico interno. El entorno local usa HTTP para MinIO y carece de redundancia del host, del router y del almacenamiento de objetos.
+
+La ingesta prioriza consistencia durante particiones de red. Cada escritura requiere confirmación por mayoría y utiliza el journal. Si el shard pierde el quorum, el consumidor puede dejar de confirmar escrituras hasta que se elija un primario con mayoría. El upsert por identificador determinista permite reintentar la ventana reciente o volver a cargar un CSV. La lectura de Spark usa `readConcern=majority` y materializa los registros del lote en disco local durante el procesamiento para acotar el consumo de memoria. Varias particiones de lectura pueden consultar Mongo en instantes distintos.
 
 ## Entorno local reproducible
 
@@ -110,7 +128,7 @@ Elige los comandos de tu terminal. Los bloques de PowerShell se usan en PowerShe
    docker compose up -d
    ```
 
-En ambas plataformas, la primera ejecución inicializa automáticamente las tres replica sets (config servers y dos shards), registra ambos shards en `mongos` y crea el bucket `firms-analytics` en MinIO.
+En ambas plataformas, la inicialización configura los tres replica sets, registra ambos shards, distribuye la colección y crea el bucket y las cuentas de servicio. En un clon existente vuelve a ejecutar el script de preparación para añadir las nuevas contraseñas sin cambiar las anteriores.
 
 ### Servicios locales
 
@@ -131,9 +149,7 @@ docker compose ps
 docker compose logs mongo-config-init mongo-shard1-init mongo-shard2-init mongo-add-shards minio-init
 ```
 
-El Compose fija versiones de MongoDB, Spark y MinIO. Para MinIO usa `dappros/minio`, una copia espejo de terceros, porque los repositorios oficiales ya no permitieron completar pulls anónimos desde esta instalación. El inicializador crea el bucket mediante la API S3 con Python estándar, sin depender de la imagen `mc`. La imagen de MinIO es un espejo no oficial; esta configuración es para desarrollo local del proyecto, no una recomendación de despliegue productivo.
-
-La extracción histórica deja un archivo de FIRMS en `data/`; el polling reciente inserta eventos en MongoDB y conserva un CSV de la sesión. La carga histórica del archivo a MongoDB, los jobs Spark de limpieza/enriquecimiento y el backend y mapa siguen pendientes. Iniciar los contenedores o extraer datos no demuestra por sí mismo el caudal de la fuente ni las cinco consultas analíticas.
+El Compose fija versiones de MongoDB, Spark y MinIO. MinIO usa el espejo `dappros/minio` para desarrollo local. El inicializador utiliza el cliente `mc` incluido en esa imagen para configurar el bucket y su política.
 ### Extracción histórica de FIRMS
 
 `etl/historic.py` coloca en `data/raw/firms/historic/` el archivo obtenido con **FIRMS Archive Download** y lo nombra `extraction-<timestamp-UTC>.<extensión>`. La salida local de `data/` está excluida de Git.
@@ -150,11 +166,23 @@ En PowerShell, por ejemplo:
 uv run python etl/historic.py --archive-file "C:\Users\usuario\Downloads\archivo_firms.csv"
 ```
 
-El script valida que el CSV tenga columnas de coordenadas (o que el ZIP sea legible), copia el archivo sin transformar sus registros y conserva su extensión. FIRMS no documenta una API pública para automatizar el envío de esta orden; por eso la solicitud y descarga iniciales son manuales. Esta etapa no normaliza ni inserta todavía los datos en MongoDB. [Archivo FIRMS](https://firms.modaps.eosdis.nasa.gov/download/).
+El script de descarga manual prepara el archivo localmente. Para cargar los CSV históricos, colócalos en `data/raw/firms/VIIRS_NOAA20_SP/` y `data/raw/firms/VIIRS_NOAA21_SP/` y ejecuta:
+
+```bash
+uv run python -m etl.load_history
+```
+
+Para cargar un archivo fuera de esas carpetas, indica su producto de origen:
+
+```bash
+uv run python -m etl.load_history --product VIIRS_NOAA20_SP ./data/archivo.csv
+```
+
+Si la carga se interrumpe, vuelve a ejecutar el mismo comando. La identidad combina el producto con los valores de la fila, por lo que los registros ya confirmados no vuelven a insertarse. El cargador informa las filas leídas, insertadas, existentes y procesadas por segundo para cada CSV. Ante un formato inválido informa archivo y línea.
 
 ### Polling de datos recientes
 
-`etl/actual.py` primero verifica la conexión con MongoDB (`MONGO_HOST`, `MONGO_PORT`, usuario/contraseña de `.env`, autenticación en `admin`). Si Mongo responde, consulta cada minuto los productos NRT de NOAA-20 y NOAA-21 en el área mundial y procesa también el primer sondeo. Inserta en `firms.events` las filas que aún no existían, con `acq_date` + `acq_time` combinados en `acq_datetime_utc` UTC. El `_id` determinista evita duplicar una fila idéntica si se reinicia el proceso. También conserva en CSV los eventos efectivamente insertados en `data/raw/firms/actual/extraction-<inicio-UTC>.csv`. La consola informa los conteos de inserciones por satélite. En una base vacía, el primer sondeo puede insertar decenas de miles de filas y tardar más que los siguientes.
+`etl/actual.py` verifica la conexión con la cuenta `firms_ingest`. Si Mongo responde, consulta cada minuto los productos NRT de NOAA-20 y NOAA-21 en el área mundial y procesa también el primer sondeo. El `_id` determinista evita duplicar filas idénticas al reiniciar el proceso. También conserva en CSV los eventos efectivamente insertados en `data/raw/firms/actual/extraction-<inicio-UTC>.csv`. La consola informa los conteos de inserciones por satélite. Usa `--once` para ejecutar un único sondeo.
 
 Con `MAP_KEY` configurada en `.env`, inicia el polling desde la raíz del proyecto:
 
@@ -162,13 +190,54 @@ Con `MAP_KEY` configurada en `.env`, inicia el polling desde la raíz del proyec
 uv run python etl/actual.py
 ```
 
-Detén con `Ctrl+C`. Para cambiar el intervalo o el área, consulta `uv run python etl/actual.py --help`. Al reiniciar se vuelve a consultar la ventana de un día: las filas todavía disponibles se recuperan mediante upsert y MongoDB evita duplicar filas idénticas. No se garantiza recuperar detecciones que ya hayan salido de esa ventana, ni pérdida cero ante todos los fallos; esto requiere pruebas adicionales. El `_id` depende de la fila y el producto: si cambia cualquier campo de origen, se guarda como un documento distinto. La consola cuenta inserciones nuevas en MongoDB.
+Detén con `Ctrl+C`. Para cambiar el intervalo o el área, consulta `uv run python etl/actual.py --help`. Cada sondeo consulta hoy y ayer en UTC, incluida la primera consulta tras un reinicio. El upsert recupera las filas todavía disponibles y evita duplicar filas idénticas. La recuperación de interrupciones más largas requiere cargar adicionalmente las fechas que salieron de la ventana. Si cambia un campo de origen, MongoDB registra esa revisión con otro `_id`. [API Area de FIRMS](https://firms.modaps.eosdis.nasa.gov/api/area/).
 
 El 2 de diciembre de 2026 se detuvo el consumidor de prueba durante aproximadamente diez minutos. Se consultó FIRMS hasta observar cuatro filas nuevas de NOAA-21 y, al reiniciar, las cuatro se encontraron en MongoDB; el siguiente sondeo no insertó filas adicionales. La prueba muestra recuperación en ese escenario concreto, no ausencia general de pérdida ni tolerancia a fallos de MongoDB.
 
+### MongoDB → Spark → Parquet
+
+Con los servicios activos y eventos cargados:
+
+```bash
+docker compose build spark-job
+docker compose run --rm spark-job
+```
+
+El job se ejecuta bajo demanda. Cada ejecución genera una versión nueva bajo `s3://firms-analytics/versions/<inicio-UTC>/`. Spark escribe los datos tipados en `detections/acq_month=YYYY-MM/`, deja las filas con fecha o coordenadas inválidas y su motivo en `rejected/` y publica en `manifest/` los conteos de origen, detecciones, rechazos y duplicados. Usa como versión publicada solo aquella cuyo manifiesto tenga `_SUCCESS`. Las versiones anteriores permanecen disponibles para reproducir análisis sobre las mismas filas. Para una prueba puedes pasar `--output-prefix prueba-firms` con un prefijo nuevo.
+
+Para seguir una detección, busca `event_id` de Parquet como `_id` en MongoDB. El documento contiene `raw` con los valores del CSV y, para el histórico, `source_file` y `source_line`. En Parquet, coordenadas, brillo, dimensiones y FRP se guardan como números, `acq_datetime_utc` como timestamp y `acq_date` como fecha derivada en UTC. Los documentos anteriores a este pipeline pueden carecer de `raw`, `source_kind` e `ingested_at`.
+
+El dataset conserva la hora de adquisición y la de ingesta para que un servicio de consultas pueda servir puntos por intervalo y reproducirlos en orden de observación. El equipo acordó aplicar al futuro mapa un retraso de un día. La latencia hasta que un dato está disponible incluye la publicación de FIRMS, el sondeo y la ejecución de Spark. Los 32 CSV históricos locales abarcan del 1 al 20 de abril de 2018 para NOAA-20 y del 1 de marzo al 18 de julio de 2023 para NOAA-21. Para reproducir un año completo se requiere cargar los intervalos faltantes del año elegido.
+
+### Pruebas del pipeline
+
+El 16 de diciembre de 2026 la carga del primer CSV histórico insertó las 196,309 filas a 3,501 filas por segundo. Al repetir ese CSV, las 196,309 filas ya existían y se insertaron cero duplicados. En un sondeo real reciente se insertaron 36,555 detecciones de NOAA-20 y 24,397 de NOAA-21. El conteo de un sondeo corresponde a la ventana de entrada que recogió el consumidor y por sí solo no mide un caudal sostenido de la fuente.
+
+El primer sondeo con la ventana de dos fechas UTC insertó 128,213 detecciones del 15 de diciembre y 15,925 adicionales del 16. También se verificó que la cuenta de Spark puede leer MongoDB y recibe un error de autorización al intentar escribir.
+
+La carga completa leyó 7,721,563 registros en 32 CSV. Insertó 7,525,254 registros y reconoció como existentes los 196,309 del primer archivo cargado durante la prueba inicial.
+
+La primera prueba de integración leyó 587,896 documentos de MongoDB y se volvieron a leer 587,896 filas de Parquet desde MinIO, con cero rechazos y cero duplicados. Se contrastó la fila 18,110 de `2018-04-06_2018-04-10.csv` con el documento Mongo y su fila Parquet. La latitud original `"47.41035"` quedó como `double`, y `2018-04-06` y `942` quedaron como el timestamp UTC `2018-04-06T09:42:00Z`. La clave que enlaza las tres etapas es `00002f8609b120b69e995588e592a60e7a6fa9c97e0fc9869649b759ba650066`.
+
+La versión fechada `20261216T142311306160Z` se publicó y verificó en MinIO mientras seguía la carga histórica. Contiene 1,864,365 detecciones, sin rechazos ni duplicados, en las particiones `2018-04`, `2023-03` y `2026-12`.
+
+La exportación completa publicó la versión `20261216T151353893956Z`. Se verificó el marcador `manifest/_SUCCESS` y se contaron 7,926,653 filas desde los metadatos de los archivos Parquet en MinIO, igual que en MongoDB. Los dos shards alojaban 3,967,123 y 3,959,530 documentos respectivamente. Se publicaron siete particiones mensuales, con cero rechazos y cero duplicados.
+
+Durante la carga histórica, una consulta puntual por `_id` devolvió un documento en 41 ms según `explain`. El plan `SINGLE_SHARD` examinó una clave y un documento.
+
+```bash
+uv run python -m unittest discover -s tests -v
+docker compose run --rm --no-deps -e RUN_SPARK_TESTS=1 -e PYTHONPATH=/opt/firms -v "${PWD}/tests/test_spark_normalization.py:/tmp/test_spark_normalization.py:ro" --entrypoint /opt/spark/bin/spark-submit spark-job --master "local[2]" /tmp/test_spark_normalization.py
+docker compose run --rm --no-deps mongo-add-shards --verify-failover
+```
+
+La última prueba induce una elección de primario en un shard del clúster local. Escribe en una base temporal con el mismo write concern de la ingesta y comprueba que todos sus identificadores permanezcan consultables después de la elección.
+
+En el ensayo en `shard2RS`, `shard2-2` sustituyó a `shard2-1` como primario en 1.043 segundos. Se confirmaron 200 registros antes de la elección y 200 adicionales al reintentar el primer grupo y añadir el segundo. La consulta posterior encontró los 400 identificadores esperados.
+
 ## Caudal y viabilidad del requisito de stream
 
-La rúbrica exige un promedio mínimo de **1 evento por segundo** y permite combinar fuentes. En una revisión previa comunicada por el equipo, para el **8 de noviembre de 2026** a escala mundial se reportaron **119 498 detecciones VIIRS NOAA-20 y NOAA-21**, equivalentes a aproximadamente **1,38 detecciones por segundo** en ese día; al añadir MODIS se reportaron **131 462 detecciones**, aproximadamente **1,52 por segundo**. Son antecedentes de una sola fecha, **no mediciones reproducidas en este repositorio ni garantía de caudal sostenido, entrega uniforme o eventos nuevos en cada segundo**. Se medirá el volumen en varios días, separado por producto, y se registrará tanto el caudal de detecciones únicas como el de eventos realmente ingresados sin pérdida. También se consultará al profesor si acepta el esquema de consulta periódica y emisión de eventos como stream del proyecto.
+La rúbrica exige un promedio mínimo de **1 evento por segundo** y permite combinar fuentes. El equipo confirmó con el profesor que la fuente elegida cumple el requisito. Para el 8 de noviembre de 2026 el equipo había reportado 119,498 detecciones mundiales de VIIRS NOAA-20 y NOAA-21, equivalentes a 1.38 detecciones por segundo en promedio ese día. La prueba de carga de MongoDB valida la capacidad del pipeline con los CSV históricos.
 
 ## Consideraciones éticas y limitaciones
 
@@ -176,63 +245,11 @@ Las detecciones pueden omitirse por nubosidad, humo, cobertura vegetal, tamaño 
 
 ## Plan de implementación y documentación
 
-1. **Validación de la fuente:** fijar productos y región, capturar encabezados reales, medir varios días de datos y acordar con el profesor el mecanismo de conversión de lotes a eventos.
-2. **Infraestructura:** documentar y desplegar una base NoSQL operativa con replicación y sharding, una capa analítica apropiada, control de accesos, diagramas y una justificación explícita en términos de CAP. La infraestructura local usa MongoDB para la capa operacional, Spark para procesamiento y Parquet en MinIO para la capa analítica.
-3. **Ingesta:** el polling, el upsert y el marcador `ingested_at` para documentos nuevos están implementados. Falta una cuenta de servicio de privilegios mínimos, manejo de revisiones, métricas persistentes y evaluación de pérdida/recuperación.
-4. **Procesamiento:** falta cargar el archivo histórico en Spark, normalizar y tipar los datos, producir Parquet en MinIO y conservar trazabilidad.
-5. **Visualización:** falta el mapa y acordar con el equipo la política de presentación y actualización de detecciones.
-6. **Resultados:** ejecutar al menos cinco consultas analíticas complejas, explicar hallazgos e impacto, y mostrar la evolución desde el CSV crudo hasta la información transformada.
+1. **Procesamiento:** acordar el enriquecimiento con datos estáticos de acuerdo con el análisis elegido.
+2. **Visualización y resultados:** definir las cinco consultas, ejecutar el análisis, documentar resultados y preparar la presentación.
 
-El código, las instrucciones, las decisiones de diseño, los diagramas y los resultados se incorporarán a este repositorio conforme se implementen. Este README distingue entre infraestructura local disponible, ingesta inicial y componentes aún pendientes.
+## Trabajo en equipo
 
-## Anexo: recomendaciones para trabajar en ramas e integrar cambios
+Las ramas de anal?tica y mapa pueden avanzar en paralelo sobre el contrato Parquet del README. Acuerden primero los cambios que afecten tanto al consumidor como al servicio de consultas, como un renombre de campos o un cambio en la identidad de las detecciones. Despu?s de integrar un cambio compartido, revisen la autorizaci?n de MongoDB y vuelvan a ejecutar la exportaci?n a MinIO.
 
-### Ramas y responsabilidad
-
-Partan de la misma versión actualizada de main y asignen una persona responsable por componente:
-
-| Rama sugerida | Responsable | Alcance principal |
-| --- | --- | --- |
-| **feature/mongo-rbac** | Control de accesos | Usuarios/roles de aplicación, inicialización segura, variables de entorno y conexión del consumidor con el usuario de ingesta. |
-| **feature/mapa-delay-1h** | Mapa | Servicio/API del mapa, conexión Mongo de solo lectura e interfaz; política de presentación por coordinar con el equipo. |
-| **feature/spark-historico-parquet** | Análisis histórico | Lectura del archivo bajo **data/raw/firms/historic/**, procesamiento Spark, consultas y salida Parquet en MinIO. |
-
-Antes de crear las ramas, integren y hagan commit en main del estado actual de este repositorio, incluidos los nuevos scripts y documentación. Mantengan la edición del README a cargo de una sola persona de integración. La rama RBAC será responsable de docker-compose.yaml y de los scripts de inicialización Mongo; las demás ramas deben pedirle los cambios que necesiten en esos archivos. Si un componente necesita cambios compartidos, acuerden el contrato y el archivo responsable antes de editarlo. Agreguen documentación específica por componente en docs/ para evitar que varias ramas reescriban el README a la vez. No agreguen .env, archivos históricos ni resultados generados: data/ y los secretos locales están excluidos de Git.
-
-### Contratos compartidos
-
-- **MongoDB:** el router local es localhost:27017; la base y colección actuales son firms.events. En Compose los servicios usan mongo-router:27017.
-- **Documento actual:** _id es un SHA-256 determinista de la fila original y el producto FIRMS; source_product contiene VIIRS_NOAA20_NRT o VIIRS_NOAA21_NRT; acq_datetime_utc es una fecha BSON UTC. Los demás campos FIRMS se guardan por ahora como cadenas. Una fila corregida con cambios de contenido obtiene otro _id.
-- **Seguridad:** el consumidor actual conecta con credenciales root locales. La rama RBAC debe definir nombres de variables y roles de servicio, y coordinar el cambio de etl/actual.py para que escriba con el usuario de ingesta. El mapa debe tener solo lectura; no compartan las credenciales root con servicios.
-- **Marca de ingesta y mapa:** los documentos nuevos incluyen `ingested_at` UTC, asignado al preparar cada documento para su inserción; `$setOnInsert` conserva el valor original al repetir un sondeo. Los documentos anteriores pueden carecer de esta marca y no se les atribuye una hora inventada. Es distinta de `acq_datetime_utc`, que representa la observación satelital. El responsable del mapa propone mostrar los datos al recibirlos, sin retraso artificial; el equipo debe coordinar la decisión.
-- **Histórico y Spark:** etl/historic.py coloca el archivo original en data/raw/firms/historic/; los nombres incluyen un timestamp. El Spark job debe aceptar esa ruta como entrada, preservar el original y documentar esquema, campos derivados, particiones y ubicación de salida bajo el bucket firms-analytics. El Compose Spark actual no monta data/; para ejecutar dentro de Docker habrá que acordar un volumen o un mecanismo de entrega del archivo.
-- **Esquema analítico:** antes de mergear, acuerden nombres/tipos de campos, columnas particionadas de Parquet, comportamiento ante correcciones y si el mapa lee directamente Mongo o una API intermedia.
-
-### Orden de integración recomendado
-
-1. Fusionar primero feature/mongo-rbac, porque define las credenciales y permisos que usarán los otros servicios.
-2. Integrar feature/spark-historico-parquet usando el contrato de entrada/salida acordado y las credenciales de lectura necesarias.
-3. Integrar feature/mapa-delay-1h después de que exista el rol de lectura y el campo ingested_at.
-4. Después de cada merge, actualizar las otras ramas con main, resolver conflictos en una sola rama responsable y volver a comprobar que el compose y los contratos siguen consistentes.
-
-Ejemplo de creación de rama desde una copia actualizada (asume un remoto llamado origin):
-
-~~~bash
-git switch main
-git pull --ff-only
-git switch -c feature/mongo-rbac
-git push -u origin feature/mongo-rbac
-~~~
-
-Cada responsable trabaja y sube solo su rama. Antes de abrir la solicitud de merge, debe actualizarla contra el main ya integrado (por ejemplo, git fetch origin y git rebase origin/main), revisar el diff y confirmar que no incluye secretos ni datos locales. Fusionen una rama a la vez para poder localizar conflictos. Después de cada merge, los responsables restantes actualizan su rama y vuelven a comprobar sus contratos.
-
-Orden sugerido: RBAC primero; luego Spark histórico; mapa al final, cuando existan el rol de lectura y ingested_at. La persona de integración puede fusionar cada rama con una solicitud de revisión o con:
-
-~~~bash
-git switch main
-git pull --ff-only
-git merge --no-ff origin/feature/mongo-rbac
-git push origin main
-~~~
-
-Después de cada integración, comprueben conexión/autorización Mongo, la lectura del CSV histórico, la escritura Parquet en MinIO y que el mapa respete la política de presentación acordada.
+Conserven `.env`, los CSV descargados y los resultados generados fuera de Git. Versionen el c?digo, las consultas, los cambios de arquitectura y la evidencia de validaci?n.

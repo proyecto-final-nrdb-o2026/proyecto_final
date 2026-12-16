@@ -220,8 +220,14 @@ services:
     environment:
       MONGO_ROOT_USER: ${MONGO_ROOT_USER:?Agrega MONGO_ROOT_USER a .env usando .env.example}
       MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Agrega MONGO_ROOT_PASSWORD a .env usando .env.example}
+      MONGO_DATABASE: ${MONGO_DATABASE:-firms}
+      MONGO_COLLECTION: ${MONGO_COLLECTION:-events}
+      MONGO_INGEST_PASSWORD: ${MONGO_INGEST_PASSWORD:?Ejecuta scripts/prepare-env.ps1 o scripts/prepare-env.sh}
+      MONGO_SPARK_PASSWORD: ${MONGO_SPARK_PASSWORD:?Ejecuta scripts/prepare-env.ps1 o scripts/prepare-env.sh}
     volumes:
       - ./docker/mongo/add-shards.sh:/scripts/add-shards.sh:ro
+      - ./docker/mongo/configure-firms.js:/scripts/configure-firms.js:ro
+      - ./docker/mongo/verify-failover.js:/scripts/verify-failover.js:ro
     networks:
       - project-net
     depends_on:
@@ -253,15 +259,16 @@ services:
       - project-net
 
   minio-init:
-    image: python:3.12.14-slim-bookworm
-    command: ["python", "/scripts/init-bucket.py"]
+    image: dappros/minio:RELEASE.2025-09-07T16-13-09Z
+    entrypoint: ["/bin/sh", "/scripts/init-bucket.sh"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Agrega MINIO_ROOT_USER a .env usando .env.example}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Agrega MINIO_ROOT_PASSWORD a .env usando .env.example}
+      MINIO_SPARK_PASSWORD: ${MINIO_SPARK_PASSWORD:?Ejecuta scripts/prepare-env.ps1 o scripts/prepare-env.sh}
       ANALYTICS_BUCKET: firms-analytics
       MINIO_ENDPOINT: http://minio:9000
     volumes:
-      - ./docker/minio/init-bucket.py:/scripts/init-bucket.py:ro
+      - ./docker/minio/init-bucket.sh:/scripts/init-bucket.sh:ro
     depends_on:
       minio:
         condition: service_started
@@ -295,6 +302,32 @@ services:
     networks:
       - project-net
 
+  spark-job:
+    profiles: ["etl"]
+    image: firms-spark-job:4.1.4
+    build:
+      context: .
+      dockerfile: docker/spark/Dockerfile
+    environment:
+      MONGO_HOST: mongo-router
+      MONGO_DATABASE: ${MONGO_DATABASE:-firms}
+      MONGO_COLLECTION: ${MONGO_COLLECTION:-events}
+      MONGO_SPARK_PASSWORD: ${MONGO_SPARK_PASSWORD:?Ejecuta scripts/prepare-env.ps1 o scripts/prepare-env.sh}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_SPARK_PASSWORD: ${MINIO_SPARK_PASSWORD:?Ejecuta scripts/prepare-env.ps1 o scripts/prepare-env.sh}
+      ANALYTICS_BUCKET: firms-analytics
+    depends_on:
+      mongo-add-shards:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+      spark-worker:
+        condition: service_started
+    volumes:
+      - spark-ivy:/opt/spark/work-dir/.ivy
+    networks:
+      - project-net
+
 volumes:
   mongo-keyfile:
   configsvr1-data:
@@ -307,6 +340,7 @@ volumes:
   shard2-2-data:
   shard2-3-data:
   minio-data:
+  spark-ivy:
 
 networks:
   project-net:

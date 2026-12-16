@@ -17,6 +17,7 @@ import httpx
 from dotenv import load_dotenv
 from pymongo import MongoClient, UpdateOne
 from pymongo.errors import PyMongoError
+from pymongo.write_concern import WriteConcern
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +29,7 @@ PRODUCTS = {
 }
 REQUIRED_COLUMNS = {"latitude", "longitude", "acq_date", "acq_time", "satellite"}
 FINGERPRINT_TTL_SECONDS = 48 * 60 * 60
+POLL_DAYS = 2
 LOGGER = logging.getLogger("firms.actual")
 
 
@@ -50,11 +52,12 @@ def parse_args() -> argparse.Namespace:
         default="world",
         help="Área FIRMS (world o west,south,east,north; por defecto: world).",
     )
+    parser.add_argument("--once", action="store_true", help="Ejecuta un solo sondeo.")
     return parser.parse_args()
 
 
 def session_timestamp() -> str:
-    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
 
 
 def make_output_fields(header: list[str]) -> list[str]:
@@ -96,8 +99,9 @@ def parse_csv(content: str) -> tuple[list[str], list[dict[str, str]]]:
 
 
 def fetch_product(client: httpx.Client, map_key: str, product: str, area: str):
-    # A one-day rolling window limits repeated global queries and catches late same-day updates.
-    url = f"{API_ROOT}/{map_key}/{product}/{area}/1"
+    # FIRMS uses dates rather than a rolling 24-hour window. Include yesterday
+    # so late arrivals around UTC midnight can be picked up on subsequent polls.
+    url = f"{API_ROOT}/{map_key}/{product}/{area}/{POLL_DAYS}"
     for attempt in range(1, 4):
         try:
             response = client.get(url)
@@ -126,10 +130,9 @@ def fingerprint(product: str, row: dict[str, str]) -> str:
 
 
 def connect_mongo():
-    username = os.getenv("MONGO_ROOT_USER", "").strip()
-    password = os.getenv("MONGO_ROOT_PASSWORD", "")
-    if not username or not password:
-        raise ValueError("Define MONGO_ROOT_USER y MONGO_ROOT_PASSWORD en .env.")
+    password = os.getenv("MONGO_INGEST_PASSWORD", "")
+    if not password:
+        raise ValueError("Ejecuta scripts/prepare-env para configurar MONGO_INGEST_PASSWORD.")
     try:
         port = int(os.getenv("MONGO_PORT", "27017"))
     except ValueError as exc:
@@ -141,9 +144,9 @@ def connect_mongo():
     client = MongoClient(
         host=host,
         port=port,
-        username=username,
+        username="firms_ingest",
         password=password,
-        authSource="admin",
+        authSource=database_name,
         serverSelectionTimeoutMS=5000,
         connectTimeoutMS=5000,
     )
@@ -152,7 +155,10 @@ def connect_mongo():
     except PyMongoError:
         client.close()
         raise
-    return client, client[database_name][collection_name], host, port, database_name, collection_name
+    collection = client[database_name][collection_name].with_options(
+        write_concern=WriteConcern(w="majority", j=True, wtimeout=15000)
+    )
+    return client, collection, host, port, database_name, collection_name
 
 
 def transformed_row(row: dict[str, str], header: list[str], fields: list[str]) -> dict[str, str]:
@@ -166,6 +172,7 @@ def mongo_document(
     product: str,
     key: str,
     output_row: dict[str, str],
+    raw_row: dict[str, str] | None = None,
 ) -> dict[str, object]:
     document: dict[str, object] = dict(output_row)
     document["_id"] = key
@@ -174,7 +181,17 @@ def mongo_document(
     document["acq_datetime_utc"] = datetime.fromisoformat(
         output_row["acq_datetime_utc"].replace("Z", "+00:00")
     )
+    if raw_row is not None:
+        document["raw"] = raw_row
     return document
+
+
+def upsert_documents(collection, documents):
+    operations = [
+        UpdateOne({"_id": document["_id"]}, {"$setOnInsert": document}, upsert=True)
+        for document in documents
+    ]
+    return collection.bulk_write(operations, ordered=False)
 
 
 def main() -> int:
@@ -217,6 +234,7 @@ def main() -> int:
         with httpx.Client(timeout=timeout, follow_redirects=True) as client:
             while True:
                 poll_started = time.monotonic()
+                poll_failed = False
                 new_rows: list[dict[str, str]] = []
                 new_documents: list[dict[str, object]] = []
                 event_keys: list[tuple[str, str]] = []
@@ -228,6 +246,7 @@ def main() -> int:
                     try:
                         header, rows = fetch_product(client, map_key, product, args.area)
                     except PollError as exc:
+                        poll_failed = True
                         LOGGER.error("Consulta %s falló: %s", PRODUCTS[product], exc)
                         continue
                     poll_headers[product] = header
@@ -267,21 +286,20 @@ def main() -> int:
                         except (ValueError, KeyError):
                             malformed += 1
                             continue
-                        new_documents.append(mongo_document(product, key, output_row))
+                        document = mongo_document(product, key, output_row, row)
+                        document["source_kind"] = "api"
+                        new_documents.append(document)
                         new_rows.append(output_row)
                         event_keys.append((product, key))
                     if malformed:
                         LOGGER.warning("Filas omitidas por fecha/hora inválida: %s", malformed)
 
                 if new_documents:
-                    operations = [
-                        UpdateOne({"_id": document["_id"]}, {"$setOnInsert": document}, upsert=True)
-                        for document in new_documents
-                    ]
                     inserted_rows = []
                     try:
-                        result = collection.bulk_write(operations, ordered=False)
+                        result = upsert_documents(collection, new_documents)
                     except PyMongoError as exc:
+                        poll_failed = True
                         LOGGER.error("No se insertaron los eventos de este sondeo en MongoDB: %s", exc.__class__.__name__)
                     else:
                         inserted_indexes = set(result.upserted_ids)
@@ -301,6 +319,8 @@ def main() -> int:
                     f"NOAA-21: {counts['VIIRS_NOAA21_NRT']} | nuevas: {total}",
                     flush=True,
                 )
+                if args.once:
+                    return int(poll_failed)
                 elapsed = time.monotonic() - poll_started
                 time.sleep(max(0.0, args.interval_seconds - elapsed))
     except KeyboardInterrupt:

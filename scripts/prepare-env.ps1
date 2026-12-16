@@ -20,10 +20,8 @@ if (-not (Test-Path -LiteralPath $envPath)) {
     $example = Get-Content -LiteralPath $examplePath
     $initial = $example | Where-Object { $_ -notmatch '^MAP_KEY=' }
     $initial = $initial | ForEach-Object {
-        if ($_ -match '^MONGO_ROOT_PASSWORD=') {
-            'MONGO_ROOT_PASSWORD=' + (New-RandomPassword $rng)
-        } elseif ($_ -match '^MINIO_ROOT_PASSWORD=') {
-            'MINIO_ROOT_PASSWORD=' + (New-RandomPassword $rng)
+        if ($_ -match '^((?:MONGO|MINIO)_[A-Z]+_PASSWORD)=') {
+            $Matches[1] + '=' + (New-RandomPassword $rng)
         } else {
             $_
         }
@@ -49,7 +47,7 @@ foreach ($line in Get-Content -LiteralPath $examplePath) {
 
         if ($name -eq 'MAP_KEY') {
             continue
-        } elseif ($name -eq 'MONGO_ROOT_PASSWORD' -or $name -eq 'MINIO_ROOT_PASSWORD') {
+        } elseif ($name -match '^(MONGO|MINIO)_[A-Z]+_PASSWORD$') {
             $missingLines += "$name=$(New-RandomPassword $rng)"
         } else {
             $missingLines += $line

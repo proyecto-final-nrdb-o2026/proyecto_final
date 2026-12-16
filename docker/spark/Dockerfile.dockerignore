@@ -1,0 +1,8 @@
+**
+!docker/
+!docker/spark/
+!docker/spark/Dockerfile
+!docker/spark/ivysettings.xml
+!docker/spark/submit.sh
+!etl/
+!etl/spark_job.py

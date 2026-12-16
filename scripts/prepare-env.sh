@@ -18,14 +18,12 @@ from pathlib import Path
 
 example_path, env_path = map(Path, sys.argv[1:])
 example_lines = example_path.read_text(encoding="utf-8").splitlines()
-password_names = {"MONGO_ROOT_PASSWORD", "MINIO_ROOT_PASSWORD"}
-
 def random_password():
     return base64.b64encode(secrets.token_bytes(32)).decode("ascii")
 
 def value_for(line):
     name, _, value = line.partition("=")
-    if name in password_names:
+    if name.startswith(("MONGO_", "MINIO_")) and name.endswith("_PASSWORD"):
         return f"{name}={random_password()}"
     return line
 
