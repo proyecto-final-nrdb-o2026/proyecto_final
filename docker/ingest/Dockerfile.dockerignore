@@ -1,0 +1,6 @@
+**
+!pyproject.toml
+!uv.lock
+!etl/
+!etl/actual.py
+!README.md

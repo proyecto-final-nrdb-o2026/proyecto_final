@@ -1,0 +1,38 @@
+{
+  "output": "s3a://firms-analytics/results/20261218T073455189843Z",
+  "gold_version": "20261218T073455189843Z",
+  "started_at_utc": "2026-12-18T07:52:32.306928+00:00",
+  "finished_at_utc": "2026-12-18T07:53:16.088912+00:00",
+  "queries": [
+    {
+      "query": "q1_ranking_paises",
+      "rows": 70,
+      "seconds": 6.68
+    },
+    {
+      "query": "q2_canada_2023",
+      "rows": 260,
+      "seconds": 5.18
+    },
+    {
+      "query": "q3_persistencia",
+      "rows": 25,
+      "seconds": 14.81
+    },
+    {
+      "query": "q3_persistencia_biomas",
+      "rows": 15,
+      "seconds": 6.39
+    },
+    {
+      "query": "q4_dia_noche_bioma",
+      "rows": 14,
+      "seconds": 5.08
+    },
+    {
+      "query": "q5_anomalias",
+      "rows": 954,
+      "seconds": 1.54
+    }
+  ]
+}

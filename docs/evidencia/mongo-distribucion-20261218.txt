@@ -1,0 +1,52 @@
+[
+  {
+    _id: 'VIIRS_NOAA20_NRT',
+    n: 70907
+  },
+  {
+    _id: 'VIIRS_NOAA20_SP',
+    n: 830736
+  },
+  {
+    _id: 'VIIRS_NOAA21_NRT',
+    n: 64338
+  },
+  {
+    _id: 'VIIRS_NOAA21_SP',
+    n: 6890827
+  }
+]
+Shard shard1RS at shard1RS/shard1-1:27017,shard1-2:27017,shard1-3:27017
+{
+  data: '2.84GiB',
+  docs: 3924529,
+  chunks: 1,
+  'estimated data per chunk': '2.84GiB',
+  'estimated docs per chunk': 3924529
+}
+---
+Shard shard2RS at shard2RS/shard2-1:27017,shard2-2:27017,shard2-3:27017
+{
+  data: '2.85GiB',
+  docs: 3932279,
+  chunks: 1,
+  'estimated data per chunk': '2.85GiB',
+  'estimated docs per chunk': 3932279
+}
+---
+Totals
+{
+  data: '5.7GiB',
+  docs: 7856808,
+  chunks: 2,
+  'Shard shard1RS': [
+    '49.95 % data',
+    '49.95 % docs in cluster',
+    '779B avg obj size on shard'
+  ],
+  'Shard shard2RS': [
+    '50.04 % data',
+    '50.04 % docs in cluster',
+    '779B avg obj size on shard'
+  ]
+}

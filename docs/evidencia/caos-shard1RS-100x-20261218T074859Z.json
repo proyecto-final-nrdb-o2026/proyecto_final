@@ -1,0 +1,31 @@
+{
+  "label": "caos-shard1RS",
+  "started_at_utc": "2026-12-18T07:48:59+00:00",
+  "mode": "100x",
+  "target_rate_events_per_s": 138.0,
+  "duration_s": 120.11,
+  "source": "CSV VIIRS_NOAA20_SP/2018-04-01_2018-04-05.csv",
+  "write_concern": "w=majority, j=true, wtimeout=15000",
+  "events_sent": 16507,
+  "unique_ids_sent": 16507,
+  "upserted": 16507,
+  "matched_on_retry": 0,
+  "final_majority_count": 16507,
+  "lost_events": 0,
+  "duplicates": 0,
+  "retries": 0,
+  "throughput_events_per_s": 137.4,
+  "batches": 220,
+  "batch_latency_ms": {
+    "p50": 16.4,
+    "p95": 36.8,
+    "p99": 442.2,
+    "max": 10280.5,
+    "mean": 73.2
+  },
+  "documents_per_shard": {
+    "shard2RS": 8188,
+    "shard1RS": 8319
+  },
+  "scratch_database_removed": true
+}

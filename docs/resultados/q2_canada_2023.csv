@@ -1,0 +1,261 @@
+admin1_name,week_start,detections,frp_total_mw,active_cells,frp_moving_avg_4w,frp_cumulative_mw,is_peak_week
+Alberta,2023-02-27,19,152.6,7,152.6,152.6,false
+Alberta,2023-03-06,15,227.3,7,190.0,379.9,false
+Alberta,2023-03-13,35,284.0,18,221.3,663.9,false
+Alberta,2023-03-20,44,279.2,26,235.8,943.1,false
+Alberta,2023-03-27,16,65.4,13,214.0,1008.5,false
+Alberta,2023-04-03,38,148.8,23,194.4,1157.3,false
+Alberta,2023-04-10,105,525.0,42,254.6,1682.3,false
+Alberta,2023-04-17,50,288.2,28,256.9,1970.5,false
+Alberta,2023-04-24,397,6983.7,60,1986.4,8954.2,false
+Alberta,2023-05-01,25877,751273.1,301,189767.5,760227.3,false
+Alberta,2023-05-08,12629,239408.7,196,249488.4,999636.0,false
+Alberta,2023-05-15,45913,877051.7,341,468679.3,1876687.7,true
+Alberta,2023-05-22,2968,44701.5,119,478108.8,1921389.2,false
+Alberta,2023-05-29,18466,422710.7,240,395968.1,2344099.9,false
+Alberta,2023-06-05,18392,605329.1,343,487448.3,2949429.0,false
+Alberta,2023-06-12,5662,44568.7,222,279327.5,2993997.7,false
+Alberta,2023-06-19,1564,34161.2,132,276692.4,3028158.9,false
+Alberta,2023-06-26,8062,134423.1,227,204620.5,3162582.0,false
+Alberta,2023-07-03,14136,198905.5,267,103014.6,3361487.5,false
+Alberta,2023-07-10,36350,707520.1,372,268752.5,4069007.6,false
+British Columbia,2023-02-27,47,736.8,15,736.8,736.8,false
+British Columbia,2023-03-06,31,178.4,13,457.6,915.2,false
+British Columbia,2023-03-13,71,381.5,34,432.2,1296.7,false
+British Columbia,2023-03-20,104,452.1,30,437.2,1748.8,false
+British Columbia,2023-03-27,94,1184.8,43,549.2,2933.6,false
+British Columbia,2023-04-03,55,429.1,28,611.9,3362.7,false
+British Columbia,2023-04-10,88,544.3,35,652.6,3907.0,false
+British Columbia,2023-04-17,42,297.1,20,613.8,4204.1,false
+British Columbia,2023-04-24,246,5066.9,42,1584.4,9271.0,false
+British Columbia,2023-05-01,768,17862.7,40,5942.8,27133.7,false
+British Columbia,2023-05-08,2389,58570.7,50,20449.4,85704.4,false
+British Columbia,2023-05-15,14889,303943.7,127,96361.0,389648.1,false
+British Columbia,2023-05-22,3177,101582.8,68,120490.0,491230.9,false
+British Columbia,2023-05-29,6007,158533.2,107,155657.6,649764.1,false
+British Columbia,2023-06-05,21209,521500.5,209,271390.1,1171264.6,true
+British Columbia,2023-06-12,9652,130095.5,206,227928.0,1301360.1,false
+British Columbia,2023-06-19,3504,46008.6,122,214034.4,1347368.7,false
+British Columbia,2023-06-26,10198,218172.4,193,228944.3,1565541.1,false
+British Columbia,2023-07-03,23127,392805.1,380,196770.4,1958346.2,false
+British Columbia,2023-07-10,35139,466902.1,491,280972.1,2425248.3,false
+Manitoba,2023-02-27,1,3.5,1,3.5,3.5,false
+Manitoba,2023-03-06,2,3.7,2,3.6,7.2,false
+Manitoba,2023-03-13,0,0.0,0,2.4,7.2,false
+Manitoba,2023-03-20,1,3.7,1,2.7,10.9,false
+Manitoba,2023-03-27,0,0.0,0,1.9,10.9,false
+Manitoba,2023-04-03,2,17.7,2,5.4,28.6,false
+Manitoba,2023-04-10,19,134.2,12,38.9,162.8,false
+Manitoba,2023-04-17,31,223.1,20,93.8,385.9,false
+Manitoba,2023-04-24,39,418.6,21,198.4,804.5,false
+Manitoba,2023-05-01,399,5530.0,132,1576.5,6334.5,false
+Manitoba,2023-05-08,96,826.6,47,1749.6,7161.1,false
+Manitoba,2023-05-15,169,1157.5,96,1983.2,8318.6,false
+Manitoba,2023-05-22,153,3753.6,63,2816.9,12072.2,false
+Manitoba,2023-05-29,48,266.4,22,1501.0,12338.6,false
+Manitoba,2023-06-05,306,9028.7,40,3551.6,21367.3,false
+Manitoba,2023-06-12,799,9826.0,62,5718.7,31193.3,false
+Manitoba,2023-06-19,2218,41963.2,58,15271.1,73156.5,false
+Manitoba,2023-06-26,2711,50455.0,95,27818.2,123611.5,true
+Manitoba,2023-07-03,573,9767.9,41,28003.0,133379.4,false
+Manitoba,2023-07-10,483,12252.4,19,28609.6,145631.8,false
+New Brunswick,2023-02-27,2,14.8,2,14.8,14.8,false
+New Brunswick,2023-03-06,0,0.0,0,7.4,14.8,false
+New Brunswick,2023-03-13,0,0.0,0,4.9,14.8,false
+New Brunswick,2023-03-20,0,0.0,0,3.7,14.8,false
+New Brunswick,2023-03-27,0,0.0,0,0.0,14.8,false
+New Brunswick,2023-04-03,2,2.1,1,0.5,16.9,false
+New Brunswick,2023-04-10,13,85.0,7,21.8,101.9,false
+New Brunswick,2023-04-17,5,24.1,4,27.8,126.0,false
+New Brunswick,2023-04-24,8,151.6,3,65.7,277.6,false
+New Brunswick,2023-05-01,78,958.8,3,304.9,1236.4,true
+New Brunswick,2023-05-08,0,0.0,0,283.6,1236.4,false
+New Brunswick,2023-05-15,0,0.0,0,277.6,1236.4,false
+New Brunswick,2023-05-22,7,202.4,3,290.3,1438.8,false
+New Brunswick,2023-05-29,1,6.0,1,52.1,1444.8,false
+New Brunswick,2023-06-05,0,0.0,0,52.1,1444.8,false
+New Brunswick,2023-06-12,1,1.7,1,52.5,1446.5,false
+New Brunswick,2023-06-19,2,3.4,2,2.8,1449.9,false
+New Brunswick,2023-06-26,0,0.0,0,1.3,1449.9,false
+New Brunswick,2023-07-03,1,0.9,1,1.5,1450.8,false
+New Brunswick,2023-07-10,1,2.6,1,1.7,1453.4,false
+Newfoundland and Labrador,2023-02-27,0,0.0,0,0.0,0.0,false
+Newfoundland and Labrador,2023-03-06,0,0.0,0,0.0,0.0,false
+Newfoundland and Labrador,2023-03-13,0,0.0,0,0.0,0.0,false
+Newfoundland and Labrador,2023-03-20,0,0.0,0,0.0,0.0,false
+Newfoundland and Labrador,2023-03-27,0,0.0,0,0.0,0.0,false
+Newfoundland and Labrador,2023-04-03,0,0.0,0,0.0,0.0,false
+Newfoundland and Labrador,2023-04-10,0,0.0,0,0.0,0.0,false
+Newfoundland and Labrador,2023-04-17,0,0.0,0,0.0,0.0,false
+Newfoundland and Labrador,2023-04-24,4,18.4,4,4.6,18.4,false
+Newfoundland and Labrador,2023-05-01,0,0.0,0,4.6,18.4,false
+Newfoundland and Labrador,2023-05-08,1,0.0,1,4.6,18.4,false
+Newfoundland and Labrador,2023-05-15,0,0.0,0,4.6,18.4,false
+Newfoundland and Labrador,2023-05-22,2,2.9,2,0.7,21.3,false
+Newfoundland and Labrador,2023-05-29,57,779.3,3,195.5,800.6,false
+Newfoundland and Labrador,2023-06-05,3,26.1,1,202.1,826.7,false
+Newfoundland and Labrador,2023-06-12,95,5026.8,3,1458.8,5853.5,false
+Newfoundland and Labrador,2023-06-19,40,668.3,7,1625.1,6521.8,false
+Newfoundland and Labrador,2023-06-26,308,11566.7,12,4322.0,18088.5,true
+Newfoundland and Labrador,2023-07-03,321,5292.4,6,5638.6,23380.9,false
+Newfoundland and Labrador,2023-07-10,188,3241.0,7,5192.1,26621.9,false
+Northwest Territories,2023-02-27,0,0.0,0,0.0,0.0,false
+Northwest Territories,2023-03-06,0,0.0,0,0.0,0.0,false
+Northwest Territories,2023-03-13,0,0.0,0,0.0,0.0,false
+Northwest Territories,2023-03-20,0,0.0,0,0.0,0.0,false
+Northwest Territories,2023-03-27,0,0.0,0,0.0,0.0,false
+Northwest Territories,2023-04-03,0,0.0,0,0.0,0.0,false
+Northwest Territories,2023-04-10,0,0.0,0,0.0,0.0,false
+Northwest Territories,2023-04-17,0,0.0,0,0.0,0.0,false
+Northwest Territories,2023-04-24,0,0.0,0,0.0,0.0,false
+Northwest Territories,2023-05-01,2,8.8,2,2.2,8.8,false
+Northwest Territories,2023-05-08,141,4216.4,5,1056.3,4225.2,false
+Northwest Territories,2023-05-15,3518,90408.3,28,23658.4,94633.5,false
+Northwest Territories,2023-05-22,10118,341882.7,80,109129.1,436516.2,false
+Northwest Territories,2023-05-29,15612,487871.1,116,231094.6,924387.3,false
+Northwest Territories,2023-06-05,2103,79353.2,83,249878.8,1003740.5,false
+Northwest Territories,2023-06-12,3258,66594.3,89,243925.3,1070334.8,false
+Northwest Territories,2023-06-19,412,3461.6,27,159320.1,1073796.4,false
+Northwest Territories,2023-06-26,4801,101070.3,123,62619.9,1174866.7,false
+Northwest Territories,2023-07-03,10539,230301.7,191,100357.0,1405168.4,false
+Northwest Territories,2023-07-10,36969,689308.6,329,256035.6,2094477.0,true
+Nova Scotia,2023-02-27,0,0.0,0,0.0,0.0,false
+Nova Scotia,2023-03-06,0,0.0,0,0.0,0.0,false
+Nova Scotia,2023-03-13,0,0.0,0,0.0,0.0,false
+Nova Scotia,2023-03-20,2,13.6,2,3.4,13.6,false
+Nova Scotia,2023-03-27,0,0.0,0,3.4,13.6,false
+Nova Scotia,2023-04-03,2,14.0,2,6.9,27.6,false
+Nova Scotia,2023-04-10,7,44.8,4,18.1,72.4,false
+Nova Scotia,2023-04-17,3,10.5,2,17.3,82.9,false
+Nova Scotia,2023-04-24,4,60.3,2,32.4,143.2,false
+Nova Scotia,2023-05-01,0,0.0,0,28.9,143.2,false
+Nova Scotia,2023-05-08,20,662.9,3,183.4,806.1,false
+Nova Scotia,2023-05-15,1,5.3,1,182.1,811.4,false
+Nova Scotia,2023-05-22,224,10405.1,4,2768.3,11216.5,false
+Nova Scotia,2023-05-29,1411,50065.0,12,15284.6,61281.5,true
+Nova Scotia,2023-06-05,0,0.0,0,15118.9,61281.5,false
+Nova Scotia,2023-06-12,1,2.6,1,15118.2,61284.1,false
+Nova Scotia,2023-06-19,3,3.6,2,12517.8,61287.7,false
+Nova Scotia,2023-06-26,1,2.8,1,2.3,61290.5,false
+Nova Scotia,2023-07-03,1,0.6,1,2.4,61291.1,false
+Nova Scotia,2023-07-10,0,0.0,0,1.8,61291.1,false
+Nunavut,2023-02-27,0,0.0,0,0.0,0.0,false
+Nunavut,2023-03-06,0,0.0,0,0.0,0.0,false
+Nunavut,2023-03-13,0,0.0,0,0.0,0.0,false
+Nunavut,2023-03-20,0,0.0,0,0.0,0.0,false
+Nunavut,2023-03-27,0,0.0,0,0.0,0.0,false
+Nunavut,2023-04-03,0,0.0,0,0.0,0.0,false
+Nunavut,2023-04-10,0,0.0,0,0.0,0.0,false
+Nunavut,2023-04-17,0,0.0,0,0.0,0.0,false
+Nunavut,2023-04-24,0,0.0,0,0.0,0.0,false
+Nunavut,2023-05-01,0,0.0,0,0.0,0.0,false
+Nunavut,2023-05-08,0,0.0,0,0.0,0.0,false
+Nunavut,2023-05-15,1,3.6,1,0.9,3.6,false
+Nunavut,2023-05-22,0,0.0,0,0.9,3.6,false
+Nunavut,2023-05-29,0,0.0,0,0.9,3.6,false
+Nunavut,2023-06-05,0,0.0,0,0.9,3.6,false
+Nunavut,2023-06-12,0,0.0,0,0.0,3.6,false
+Nunavut,2023-06-19,0,0.0,0,0.0,3.6,false
+Nunavut,2023-06-26,4,29.0,2,7.3,32.6,false
+Nunavut,2023-07-03,44,737.7,2,191.7,770.3,true
+Nunavut,2023-07-10,18,56.5,2,205.8,826.8,false
+Ontario,2023-02-27,8,33.0,6,33.0,33.0,false
+Ontario,2023-03-06,4,42.7,4,37.9,75.7,false
+Ontario,2023-03-13,3,5.0,2,26.9,80.7,false
+Ontario,2023-03-20,11,69.0,6,37.4,149.7,false
+Ontario,2023-03-27,7,26.0,6,35.7,175.7,false
+Ontario,2023-04-03,13,56.6,8,39.2,232.3,false
+Ontario,2023-04-10,81,788.7,42,235.1,1021.0,false
+Ontario,2023-04-17,15,73.1,10,236.1,1094.1,false
+Ontario,2023-04-24,16,49.7,12,242.0,1143.8,false
+Ontario,2023-05-01,7,27.0,7,234.6,1170.8,false
+Ontario,2023-05-08,52,220.3,29,92.5,1391.1,false
+Ontario,2023-05-15,38,98.5,27,98.9,1489.6,false
+Ontario,2023-05-22,135,1675.5,47,505.3,3165.1,false
+Ontario,2023-05-29,786,23726.2,65,6430.1,26891.3,false
+Ontario,2023-06-05,1648,34075.0,68,14893.8,60966.3,false
+Ontario,2023-06-12,3655,77906.8,78,34345.9,138873.1,false
+Ontario,2023-06-19,12840,257212.6,149,98230.2,396085.7,true
+Ontario,2023-06-26,2431,26019.6,115,98803.5,422105.3,false
+Ontario,2023-07-03,2622,38650.3,148,99947.3,460755.6,false
+Ontario,2023-07-10,856,24835.4,32,86679.5,485591.0,false
+Prince Edward Island,2023-02-27,0,0.0,0,0.0,0.0,false
+Prince Edward Island,2023-03-06,0,0.0,0,0.0,0.0,false
+Prince Edward Island,2023-03-13,0,0.0,0,0.0,0.0,false
+Prince Edward Island,2023-03-20,0,0.0,0,0.0,0.0,false
+Prince Edward Island,2023-03-27,0,0.0,0,0.0,0.0,false
+Prince Edward Island,2023-04-03,1,4.6,1,1.2,4.6,false
+Prince Edward Island,2023-04-10,2,6.9,2,2.9,11.5,false
+Prince Edward Island,2023-04-17,0,0.0,0,2.9,11.5,false
+Prince Edward Island,2023-04-24,0,0.0,0,2.9,11.5,false
+Prince Edward Island,2023-05-01,0,0.0,0,1.7,11.5,false
+Prince Edward Island,2023-05-08,0,0.0,0,0.0,11.5,false
+Prince Edward Island,2023-05-15,0,0.0,0,0.0,11.5,false
+Prince Edward Island,2023-05-22,1,7.7,1,1.9,19.2,true
+Prince Edward Island,2023-05-29,0,0.0,0,1.9,19.2,false
+Prince Edward Island,2023-06-05,0,0.0,0,1.9,19.2,false
+Prince Edward Island,2023-06-12,0,0.0,0,1.9,19.2,false
+Prince Edward Island,2023-06-19,1,3.5,1,0.9,22.7,false
+Prince Edward Island,2023-06-26,0,0.0,0,0.9,22.7,false
+Prince Edward Island,2023-07-03,0,0.0,0,0.9,22.7,false
+Prince Edward Island,2023-07-10,0,0.0,0,0.9,22.7,false
+Québec,2023-02-27,0,0.0,0,0.0,0.0,false
+Québec,2023-03-06,9,15.4,2,7.7,15.4,false
+Québec,2023-03-13,2,6.0,2,7.1,21.4,false
+Québec,2023-03-20,0,0.0,0,5.4,21.4,false
+Québec,2023-03-27,1,1.0,1,5.6,22.4,false
+Québec,2023-04-03,1,1.1,1,2.0,23.5,false
+Québec,2023-04-10,17,81.6,7,20.9,105.1,false
+Québec,2023-04-17,2,8.3,2,23.0,113.4,false
+Québec,2023-04-24,6,25.5,4,29.1,138.9,false
+Québec,2023-05-01,7,31.4,7,36.7,170.3,false
+Québec,2023-05-08,20,94.5,15,39.9,264.8,false
+Québec,2023-05-15,14,39.7,12,47.8,304.5,false
+Québec,2023-05-22,35,462.8,11,157.1,767.3,false
+Québec,2023-05-29,15087,413162.2,278,103439.8,413929.5,false
+Québec,2023-06-05,19300,555586.3,326,242312.8,969515.8,false
+Québec,2023-06-12,13333,393811.0,289,340755.6,1363326.8,false
+Québec,2023-06-19,83707,1710314.8,686,768218.6,3073641.6,true
+Québec,2023-06-26,17583,357579.8,462,754323.0,3431221.4,false
+Québec,2023-07-03,26801,517990.4,493,744924.0,3949211.8,false
+Québec,2023-07-10,33398,917587.0,401,875868.0,4866798.8,false
+Saskatchewan,2023-02-27,5,58.4,4,58.4,58.4,false
+Saskatchewan,2023-03-06,12,122.8,3,90.6,181.2,false
+Saskatchewan,2023-03-13,12,137.7,3,106.3,318.9,false
+Saskatchewan,2023-03-20,6,91.2,2,102.5,410.1,false
+Saskatchewan,2023-03-27,2,0.2,2,88.0,410.3,false
+Saskatchewan,2023-04-03,2,2.9,2,58.0,413.2,false
+Saskatchewan,2023-04-10,41,176.3,17,67.7,589.5,false
+Saskatchewan,2023-04-17,22,140.4,11,80.0,729.9,false
+Saskatchewan,2023-04-24,110,1138.2,39,364.5,1868.1,false
+Saskatchewan,2023-05-01,2133,56616.0,131,14517.7,58484.1,false
+Saskatchewan,2023-05-08,9187,335998.6,133,98473.3,394482.7,false
+Saskatchewan,2023-05-15,34965,848194.9,273,310486.9,1242677.6,true
+Saskatchewan,2023-05-22,9826,300069.7,207,385219.8,1542747.3,false
+Saskatchewan,2023-05-29,11027,290734.6,268,443749.4,1833481.9,false
+Saskatchewan,2023-06-05,7980,249542.8,171,422135.5,2083024.7,false
+Saskatchewan,2023-06-12,8315,187307.2,189,256913.6,2270331.9,false
+Saskatchewan,2023-06-19,842,10575.6,58,184540.0,2280907.5,false
+Saskatchewan,2023-06-26,2581,42285.4,120,122427.8,2323192.9,false
+Saskatchewan,2023-07-03,60,409.7,30,60144.5,2323602.6,false
+Saskatchewan,2023-07-10,489,7802.0,56,15268.2,2331404.6,false
+Yukon,2023-02-27,0,0.0,0,0.0,0.0,false
+Yukon,2023-03-06,1,0.0,1,0.0,0.0,false
+Yukon,2023-03-13,0,0.0,0,0.0,0.0,false
+Yukon,2023-03-20,0,0.0,0,0.0,0.0,false
+Yukon,2023-03-27,0,0.0,0,0.0,0.0,false
+Yukon,2023-04-03,0,0.0,0,0.0,0.0,false
+Yukon,2023-04-10,0,0.0,0,0.0,0.0,false
+Yukon,2023-04-17,1,2.5,1,0.6,2.5,false
+Yukon,2023-04-24,0,0.0,0,0.6,2.5,false
+Yukon,2023-05-01,1,4.1,1,1.7,6.6,false
+Yukon,2023-05-08,0,0.0,0,1.7,6.6,false
+Yukon,2023-05-15,5,36.4,2,10.1,43.0,false
+Yukon,2023-05-22,0,0.0,0,10.1,43.0,false
+Yukon,2023-05-29,15,194.5,2,57.7,237.5,false
+Yukon,2023-06-05,33,348.0,3,144.7,585.5,false
+Yukon,2023-06-12,8,34.3,2,144.2,619.8,false
+Yukon,2023-06-19,0,0.0,0,144.2,619.8,false
+Yukon,2023-06-26,19,395.3,6,194.4,1015.1,false
+Yukon,2023-07-03,1414,49532.8,18,12490.6,50547.9,true
+Yukon,2023-07-10,1975,26346.3,33,19068.6,76894.2,false

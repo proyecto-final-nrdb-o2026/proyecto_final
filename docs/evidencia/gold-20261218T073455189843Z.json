@@ -1,0 +1,15 @@
+{
+    "output": "s3a://firms-analytics/gold/20261218T073455189843Z",
+    "source_version": "20261218T073455189843Z",
+    "started_at_utc": "2026-12-18T07:44:08.085052+00:00",
+    "finished_at_utc": "2026-12-18T07:47:51.439802+00:00",
+    "input_rows": 7856812,
+    "detections_enriched_rows": 7856812,
+    "rows_without_country": 31610,
+    "vegetation_rows": 7177557,
+    "non_vegetation_rows": 679255,
+    "daily_cell_activity_rows": 2130653,
+    "daily_cell_activity_detections": 7177557,
+    "daily_country_activity_rows": 21011,
+    "frp_class_distribution": "{\"alto\": 282286, \"bajo\": 3478679, \"extremo\": 2584, \"moderado\": 4093263}"
+}

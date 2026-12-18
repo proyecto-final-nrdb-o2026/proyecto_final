@@ -5,4 +5,9 @@
 !docker/spark/ivysettings.xml
 !docker/spark/submit.sh
 !etl/
+!etl/firms_common.py
 !etl/spark_job.py
+!etl/gold_job.py
+!etl/analytics_job.py
+!etl/queries/
+!etl/queries/*.sql

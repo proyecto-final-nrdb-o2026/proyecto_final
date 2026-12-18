@@ -8,8 +8,15 @@ from datetime import datetime, timezone
 from urllib.parse import quote
 
 from pyspark import StorageLevel
-from pyspark.sql import SparkSession, functions as F
+from pyspark.sql import functions as F
 from pyspark.sql.types import StringType, StructField, StructType
+
+try:
+    from firms_common import spark_session
+except ModuleNotFoundError as exc:
+    if exc.name != "firms_common":
+        raise
+    from etl.firms_common import spark_session
 
 
 MEASUREMENTS = ("latitude", "longitude", "bright_ti4", "bright_ti5", "scan", "track", "frp")
@@ -90,18 +97,7 @@ def main():
     )
     if not re.fullmatch(r"[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*", prefix):
         parser.error("Usa un prefijo relativo con letras, números, guion o guion bajo.")
-    spark = (
-        SparkSession.builder.appName("FIRMS Mongo a Parquet")
-        .config("spark.sql.session.timeZone", "UTC")
-        .config("spark.hadoop.fs.s3a.endpoint", os.environ["MINIO_ENDPOINT"])
-        .config("spark.hadoop.fs.s3a.endpoint.region", "us-east-1")
-        .config("spark.hadoop.fs.s3a.path.style.access", "true")
-        .config("spark.hadoop.fs.s3a.connection.ssl.enabled", "false")
-        .config("spark.hadoop.fs.s3a.aws.credentials.provider", "org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider")
-        .config("spark.hadoop.fs.s3a.access.key", "firms-spark")
-        .config("spark.hadoop.fs.s3a.secret.key", os.environ["MINIO_SPARK_PASSWORD"])
-        .getOrCreate()
-    )
+    spark = spark_session("FIRMS Mongo a Parquet")
     spark.sparkContext.setLogLevel("WARN")
     output = f"s3a://{os.environ['ANALYTICS_BUCKET']}/{prefix}"
     try:

@@ -1,0 +1,26 @@
+rank,cell_id,cell_lat,cell_lon,region_label,admin1_name,biome_name,start_date,end_date,streak_days,frp_cumulative_mw
+1,4394290,32.05,49.05,Iran,Khuzestan,Temperate Broadleaf & Mixed Forests,2023-04-20,2023-06-16,58,1458.9
+2,2784055,-12.65,-54.45,Brazil,Mato Grosso,Tropical & Subtropical Moist Broadleaf Forests,2023-05-08,2023-07-01,55,9795.7
+3,2658937,-16.15,33.75,Mozambique,Tete,"Tropical & Subtropical Grasslands, Savannas & Shrublands",2023-04-12,2023-05-31,50,5318.2
+4,4350873,30.85,27.35,Egypt,Matruh,Deserts & Xeric Shrublands,2023-05-31,2023-07-18,49,387.6
+5,3772063,14.75,106.35,Laos,Attapu,Tropical & Subtropical Dry Broadleaf Forests,2023-03-01,2023-04-15,46,5760.1
+6,4354680,30.95,48.05,Iran,Khuzestan,Deserts & Xeric Shrublands,2023-06-05,2023-07-18,44,2438.8
+7,3935698,19.35,-90.15,Mexico,Campeche,Tropical & Subtropical Dry Broadleaf Forests,2023-03-21,2023-04-27,38,2577.0
+8,3772062,14.75,106.25,Laos,Attapu,Tropical & Subtropical Dry Broadleaf Forests,2023-03-01,2023-04-05,36,13146.4
+9,2813674,-11.85,27.45,Dem. Rep. Congo,Katanga,"Tropical & Subtropical Grasslands, Savannas & Shrublands",2023-06-12,2023-07-17,36,1811.6
+10,4239099,27.75,9.95,Libya,Ghat,Deserts & Xeric Shrublands,2023-04-08,2023-05-13,36,344.0
+11,4354680,30.95,48.05,Iran,Khuzestan,Deserts & Xeric Shrublands,2023-04-25,2023-05-29,35,1153.2
+12,4131501,24.75,50.15,Saudi Arabia,Ash Sharqiyah,Deserts & Xeric Shrublands,2023-05-19,2023-06-22,35,696.0
+13,3928498,19.15,-90.15,Mexico,Campeche,Tropical & Subtropical Moist Broadleaf Forests,2023-03-21,2023-04-22,33,6819.4
+14,3678613,12.15,121.35,Philippines,Antique,Tropical & Subtropical Moist Broadleaf Forests,2023-03-04,2023-04-05,33,712.8
+15,2672389,-15.75,-61.05,Bolivia,Santa Cruz,Tropical & Subtropical Dry Broadleaf Forests,2023-06-17,2023-07-18,32,5793.2
+16,2899972,-9.45,17.25,Angola,Malanje,"Tropical & Subtropical Grasslands, Savannas & Shrublands",2023-05-18,2023-06-18,32,2298.1
+17,4131502,24.75,50.25,Saudi Arabia,Ash Sharqiyah,Deserts & Xeric Shrublands,2023-05-22,2023-06-22,32,1620.3
+18,3948396,19.65,99.65,Thailand,Chiang Rai,Tropical & Subtropical Moist Broadleaf Forests,2023-03-22,2023-04-22,32,1563.3
+19,4772713,42.55,91.35,China,Xinjiang,Deserts & Xeric Shrublands,2023-05-29,2023-06-28,31,508.4
+20,3768463,14.65,106.35,Laos,Attapu,Tropical & Subtropical Dry Broadleaf Forests,2023-03-01,2023-03-30,30,3285.1
+21,2798473,-12.25,-52.65,Brazil,Mato Grosso,Tropical & Subtropical Moist Broadleaf Forests,2023-06-02,2023-07-01,30,1984.5
+22,2838841,-11.15,24.15,Zambia,North-Western,"Tropical & Subtropical Grasslands, Savannas & Shrublands",2023-05-26,2023-06-24,30,1511.6
+23,3952010,19.75,101.05,Laos,Xaignabouri,Tropical & Subtropical Moist Broadleaf Forests,2023-03-21,2023-04-18,29,7853.7
+24,3932098,19.25,-90.15,Mexico,Campeche,Tropical & Subtropical Dry Broadleaf Forests,2023-03-27,2023-04-24,29,2962.7
+25,3737758,13.85,-84.15,Nicaragua,Atlántico Norte,"Tropical & Subtropical Grasslands, Savannas & Shrublands",2023-04-02,2023-04-30,29,2637.0
