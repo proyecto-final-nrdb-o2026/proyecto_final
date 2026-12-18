@@ -2,7 +2,7 @@
 
 Routes:
   GET /                 the globe page (viz/static/index.html)
-  GET /api/fires?hours  recent NRT detections from firms.events (1-72 h, default 24)
+  GET /api/fires?hours  recent NRT detections from firms.events (1-96 h, default 24)
   GET /api/health       Mongo ping
 
 Reads use the read-only ``firms_spark`` account with ``readConcern: majority``
@@ -31,7 +31,7 @@ from pymongo.errors import PyMongoError
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 INDEX_HTML = Path(__file__).resolve().parent / "static" / "index.html"
 NRT_PRODUCTS = ["VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"]
-MAX_HOURS = 72
+MAX_HOURS = 96
 CACHE_SECONDS = 30
 COLUMNS = ["lat", "lon", "frp", "t", "ing", "sat", "dn", "conf"]
 LOGGER = logging.getLogger("firms.globe")

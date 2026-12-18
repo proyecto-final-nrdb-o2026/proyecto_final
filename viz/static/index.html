@@ -249,6 +249,7 @@ import * as THREE from 'three';
 import Globe from 'https://esm.sh/globe.gl@2.46.2?external=three';
 
 const REFRESH_MS = 60000;
+const MAX_FETCH_HOURS = 96;
 const CLASSES = [
   {key: 'bajo', max: 5, color: '#ffd84a', size: 4.5},
   {key: 'moderado', max: 50, color: '#ff9a1f', size: 6.5},
@@ -374,14 +375,14 @@ updateSun();
 // ---------------------------------------------------------------- capa de fuegos (sombreador propio)
 const fireMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: {uNow: {value: 0}, uFade: {value: 1}, uScale: {value: 1}, uPx: {value: 1}, uTime: {value: 0}, uGain: {value: 1}},
+  uniforms: {uNow: {value: 0}, uSpan: {value: 86400}, uFade: {value: 1}, uScale: {value: 1}, uPx: {value: 1}, uTime: {value: 0}, uGain: {value: 1}},
   vertexShader: `
     attribute vec3 color; attribute float aSize; attribute float aTime; attribute float aSeed;
-    uniform float uNow, uFade, uScale, uPx, uTime, uGain;
+    uniform float uNow, uSpan, uFade, uScale, uPx, uTime, uGain;
     varying vec3 vColor; varying float vAlpha;
     void main(){
       float age = uNow - aTime;
-      float visible = step(0.0, age);
+      float visible = step(0.0, age) * step(age, uSpan);  // solo las últimas h horas antes del cursor
       float fresh = exp(-max(age, 0.0) / uFade);
       float flick = 1.0 + 0.14 * sin(uTime * (2.5 + aSeed * 5.0) + aSeed * 60.0) * step(6.0, aSize);
       vColor = color;
@@ -440,6 +441,7 @@ let lastSun = 0;
   u.uScale.value = Math.min(2.4, Math.max(0.55, 0.62 / Math.pow(alt, 0.42)));
   u.uGain.value = Math.min(1, 0.55 + 0.35 / Math.max(alt, 0.1));
   u.uNow.value = (state.cursor ?? state.end) - state.base;
+  u.uSpan.value = state.hours * 3600;
   nightMat.uniforms.uStrength.value = state.night ? Math.min(1, Math.max(0.15, (alt - 0.08) / 0.9)) : 0;
   nightMesh.visible = state.night;
   if (u.uTime.value - lastSun > 20) { lastSun = u.uTime.value; updateSun(); }
@@ -489,7 +491,7 @@ function renderHotspots() {
   const now = state.cursor ?? state.end;
   const cells = new Map();
   for (const p of state.points) {
-    if (p.t > now) continue;
+    if (!isActive(p, now)) continue;
     const key = `${Math.floor(p.lat / 2)}|${Math.floor(p.lon / 2)}`;
     const c = cells.get(key) || {n: 0, frp: 0, lat: 0, lon: 0, top: p};
     c.n++; c.frp += p.frp || 0; c.lat += p.lat; c.lon += p.lon;
@@ -524,7 +526,7 @@ function pick(lat, lng) {
   const cos = Math.cos(lat * Math.PI / 180);
   let best = null, bestD = Infinity;
   for (const p of state.points) {
-    if (p.t > now) continue;
+    if (!isActive(p, now)) continue;
     const dLat = p.lat - lat, dLng = ((p.lon - lng + 540) % 360 - 180) * cos;
     const d = dLat * dLat + dLng * dLng;
     if (d < bestD) { bestD = d; best = p; }
@@ -600,7 +602,7 @@ function drawHist() {
   if (span <= 0) return;
   const bin = binSeconds(), nb = Math.ceil(span / bin);
   const counts = new Array(nb).fill(0);
-  for (const t of state.times) counts[Math.min(nb - 1, Math.max(0, Math.floor((t - state.start) / bin)))]++;
+  for (const t of state.times) if (t >= state.start) counts[Math.min(nb - 1, Math.floor((t - state.start) / bin))]++;
   const max = Math.max(1, ...counts);
   const now = state.cursor ?? state.end;
   const bw = w / nb;
@@ -631,6 +633,11 @@ function drawHist() {
     }));
   }
 }
+// Detecciones activas en el instante `now`: adquiridas en (now - h, now].
+const isActive = (p, now) => p.t <= now && p.t > now - state.hours * 3600;
+function activeRange(now) {
+  return [visibleCount(now - state.hours * 3600), visibleCount(now)];
+}
 function visibleCount(now) {
   let lo = 0, hi = state.times.length;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (state.times[mid] <= now) lo = mid + 1; else hi = mid; }
@@ -642,8 +649,9 @@ function setCursor(t, {fromPlay = false} = {}) {
   const live = state.cursor == null;
   $('goLive').hidden = live;
   $('cursorLabel').textContent = live ? 'ahora' : fmtUtc(state.cursor);
-  $('count').textContent = nf.format(live ? state.points.length : visibleCount(state.cursor));
-  $('countSub').textContent = live ? `detecciones VIIRS · ${state.hours} h` : 'detecciones VIIRS hasta ahí';
+  const [a, b] = activeRange(state.cursor ?? state.end);
+  $('count').textContent = nf.format(b - a);
+  $('countSub').textContent = live ? `detecciones VIIRS · últimas ${state.hours} h` : `detecciones VIIRS · ${state.hours} h previas`;
   requestEstimate();
   setLive(live ? 'live' : 'replay');
   updateSun();
@@ -701,7 +709,7 @@ let data = null;
 onmessage = e => {
   const m = e.data;
   if (m.type === 'data') { data = m; return; }
-  if (m.type === 'estimate' && data) postMessage(estimate(Math.min(m.k, data.lat.length), m.id), []);
+  if (m.type === 'estimate' && data) postMessage(estimate(m.a, Math.min(m.b, data.lat.length), m.id), []);
 };
 
 // Muestreo Gamma (Marsaglia y Tsang) y Beta = X / (X + Y).
@@ -719,8 +727,8 @@ function gamma(a) {
 const beta = (a, b) => { const x = gamma(a); return x / (x + gamma(b)); };
 
 // Componentes conexas: dos detecciones a menos de dKm quedan en el mismo incendio (union-find sobre rejilla).
-function cluster(k, dKm) {
-  const {lat, lon, frp, t, sat, conf} = data;
+function cluster(v, dKm) {
+  const {lat, lon, frp, t, sat, conf} = v, k = lat.length;
   const parent = new Int32Array(k);
   for (let i = 0; i < k; i++) parent[i] = i;
   const find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
@@ -767,9 +775,11 @@ function quantiles(arr) {
   return [q(0.025), q(0.5), q(0.975)];
 }
 
-function estimate(k, id) {
+function estimate(a, b, id) {
   const started = performance.now();
-  const clusters = D_KM.map(d => cluster(k, d));
+  const v = {};
+  for (const f of ['lat', 'lon', 'frp', 't', 'sat', 'conf']) v[f] = data[f].subarray(a, Math.max(a, b));
+  const clusters = D_KM.map(d => cluster(v, d));
   const total = new Float64Array(B), bySize = [new Float64Array(B), new Float64Array(B), new Float64Array(B)];
   for (let b = 0; b < B; b++) {
     const C = clusters[Math.floor(Math.random() * D_KM.length)];
@@ -786,7 +796,7 @@ function estimate(k, id) {
   }
   const ref = clusters[REF];
   return {
-    id, ver: data.ver, k,
+    id, ver: data.ver, a, b,
     total: quantiles(total), sizes: bySize.map(quantiles),
     raw: D_KM.map((d, i) => [d, clusters[i].m]),
     ref: {label: ref.label, n: ref.n, peak: ref.peak, cat: ref.cat},
@@ -821,8 +831,8 @@ function requestEstimate() {
   if (!estimator || !state.points.length) return;
   if (estBusy) { estPending = true; return; }
   estBusy = true;
-  const k = state.cursor == null ? state.points.length : visibleCount(state.cursor);
-  estimator.postMessage({type: 'estimate', k, id: ++estId});
+  const [a, b] = activeRange(state.cursor ?? state.end);
+  estimator.postMessage({type: 'estimate', a, b, id: ++estId});
 }
 const roundEst = v => v >= 1000 ? Math.round(v / 10) * 10 : Math.round(v);
 function renderEstimate() {
@@ -830,7 +840,7 @@ function renderEstimate() {
   if (!r) return;
   const [lo, med, hi] = r.total;
   $('fires').textContent = `≈ ${nf.format(roundEst(med))}`;
-  $('firesCi').innerHTML = `IC 95 %: <b>${nf.format(roundEst(lo))} – ${nf.format(roundEst(hi))}</b> · ${state.cursor == null ? `últimas ${state.hours} h` : 'hasta ese momento'}`;
+  $('firesCi').innerHTML = `IC 95 %: <b>${nf.format(roundEst(lo))} – ${nf.format(roundEst(hi))}</b> · ${state.cursor == null ? `últimas ${state.hours} h` : `${state.hours} h previas al cursor`}`;
   const sum = r.sizes.reduce((a, q) => a + q[1], 0) || 1;
   [...$('stack').children].forEach((el, i) => { el.style.width = `${(100 * r.sizes[i][1] / sum).toFixed(2)}%`; });
   $('cats').innerHTML = '';
@@ -845,8 +855,8 @@ function renderEstimate() {
 }
 function fireOf(p) {
   const r = estimateResult;
-  if (!r || r.ver !== state.ver || p.i == null || p.i >= r.k) return null;
-  const c = r.ref.label[p.i];
+  if (!r || r.ver !== state.ver || p.i == null || p.i < r.a || p.i >= r.b) return null;
+  const c = r.ref.label[p.i - r.a];
   return {cat: SIZE_CATS[r.ref.cat[c]].key.replace(/s$/, ''), n: r.ref.n[c], peak: r.ref.peak[c]};
 }
 
@@ -869,24 +879,25 @@ function toast(list) {
 }
 async function refresh() {
   try {
-    const response = await fetch(`/api/fires?hours=${state.hours}`, {cache: 'no-store'});
+    // Se pide el doble de la ventana: al repetir, cada instante necesita sus h horas previas.
+    const response = await fetch(`/api/fires?hours=${Math.min(MAX_FETCH_HOURS, state.hours * 2)}`, {cache: 'no-store'});
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     const idx = Object.fromEntries(data.columns.map((c, i) => [c, i]));
     const points = data.rows.map(r => ({lat: r[idx.lat], lon: r[idx.lon], frp: r[idx.frp], t: r[idx.t], ing: r[idx.ing], sat: r[idx.sat], dn: r[idx.dn], conf: r[idx.conf]}));
     points.sort((a, b) => (a.t || 0) - (b.t || 0));
     points.forEach((p, i) => { p.i = i; });
-    newOnes = (state.firstLoad || state.lastIngested == null) ? [] : points.filter(p => p.ing && p.ing > state.lastIngested);
+    const windowStart = data.generated_at - state.hours * 3600;
+    newOnes = (state.firstLoad || state.lastIngested == null) ? [] : points.filter(p => p.ing && p.ing > state.lastIngested && p.t > windowStart);
     state.lastIngested = data.newest_ingested ?? state.lastIngested;
     state.points = points;
     state.times = points.map(p => p.t || 0);
     state.end = Math.max(data.generated_at, data.newest_acq || 0);
-    state.start = data.generated_at - data.hours * 3600;
-    state.base = state.start;
-    fireMat.uniforms.uFade.value = data.hours * 3600 * 0.3;
+    state.start = windowStart;
+    state.base = data.generated_at - data.hours * 3600;
+    fireMat.uniforms.uFade.value = state.hours * 3600 * 0.3;
     buildFires();
     sendEstimatorData();
-    $('countSub').textContent = `detecciones VIIRS · ${data.hours} h`;
     $('newCount').textContent = state.firstLoad ? '—' : `+${nf.format(newOnes.length)}`;
     $('newCount').classList.toggle('new', !state.firstLoad && newOnes.length > 0);
     $('newest').textContent = fmtAgo(data.newest_acq);

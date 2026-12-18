@@ -40,7 +40,7 @@ class GlobeServerTest(unittest.TestCase):
         self.assertEqual(parse_hours(""), 24)
         self.assertEqual(parse_hours("hours=6"), 6)
         self.assertEqual(parse_hours("hours=0"), 1)
-        self.assertEqual(parse_hours("hours=999"), 72)
+        self.assertEqual(parse_hours("hours=999"), 96)
         self.assertEqual(parse_hours("hours=abc"), 24)
 
     def test_to_float_rejects_invalid_values(self):
