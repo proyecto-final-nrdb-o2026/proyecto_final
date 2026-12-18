@@ -616,7 +616,13 @@ flowchart LR
 - **Teselas:** imagen satelital de Esri que gana detalle al acercarse, hasta nivel ciudad.
 - **Fuegos con brillo propio:** cada detección es un punto incandescente dibujado con un sombreador WebGL (núcleo blanco y halo del color de su `frp_class`, la misma de la capa gold). Los de FRP alto parpadean levemente y los más recientes brillan más.
 - **Día y noche reales:** la sombra se calcula con la posición del Sol (fórmulas de la NOAA) y el lado nocturno muestra las luces de las ciudades (NASA Black Marble).
-- **Línea de tiempo:** histograma de detecciones por hora. Se puede arrastrar para viajar en el tiempo o pulsar ▶ para ver la ventana completa en 16 s; la sombra de la noche se mueve con el cursor.
+- **Línea de tiempo:** histograma de detecciones por hora. Se puede arrastrar para viajar en el tiempo o pulsar ▶ para ver la ventana completa en 16 s; la sombra de la noche se mueve con el cursor. Al repetir, cada instante muestra lo mismo que habría mostrado el mapa en vivo a esa hora: solo las detecciones de las *h* horas previas al cursor (ventana deslizante). Por eso la página pide el doble de la ventana (hasta 96 h).
+- **Incendios estimados, no solo detecciones:** un incendio ocupa varios píxeles y se ve en varias pasadas, así que el panel agrupa las detecciones a menos de *r* km (componentes conexas con union-find sobre una rejilla) y reporta cuántos incendios distintos hay, con un **intervalo del 95 %** obtenido por Monte Carlo (500 escenarios en un Web Worker). Cada escenario sortea:
+  - el radio *r* entre 0.75 y 3 km;
+  - la probabilidad de falso positivo por confianza (a priori Beta con medias de 30 % baja, 3 % nominal y 1 % alta);
+  - la fracción de fuentes industriales o volcanes (a priori Beta con media de 8.6 %, la tasa de la capa gold).
+
+  Los incendios se separan en **pequeños (< 10 MW), medianos (10–100 MW) y grandes (≥ 100 MW)** según la FRP sumada en su pasada más fuerte, cada categoría con su propio intervalo. Ejemplo del 18 dic 2026, 24 h: 86,084 detecciones ≈ 22,200 incendios (IC 95 %: 18,600–26,400), de los cuales ≈ 14,600 son pequeños, ≈ 7,000 medianos y ≈ 720 grandes. La estimación se recalcula en vivo con cada actualización y al mover la línea de tiempo. La ficha de cada punto dice a qué incendio pertenece. No corrige fuegos ocultos por nubes.
 - **Zonas más activas:** las 6 celdas de 2° con más detecciones, con su país (Natural Earth). Un clic vuela hasta ahí y abre el fuego más intenso.
 - **Actualización:** cada 60 s. Las detecciones que llegaron desde la actualización anterior aparecen con anillos y con un aviso que lleva a la más intensa.
 - **Ficha al hacer clic:** país, hace cuánto, FRP sobre una escala logarítmica, hora solar local, satélite, confianza, hora de ingesta, copiar coordenadas y enlace al mapa de FIRMS.

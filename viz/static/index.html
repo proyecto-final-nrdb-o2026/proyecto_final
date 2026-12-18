@@ -67,6 +67,21 @@ body.loading .ui{opacity:0;pointer-events:none}
 @keyframes pulse{0%{box-shadow:0 0 0 0 #3ddc8499}70%{box-shadow:0 0 0 9px #3ddc8400}100%{box-shadow:0 0 0 0 #3ddc8400}}
 .big{font-size:38px;font-weight:700;letter-spacing:-.02em;margin:6px 0 0;line-height:1}
 .sub{font-size:12px;color:var(--ink-3);margin-top:2px}
+.est-label{margin-top:10px;font-size:12px;color:var(--ink-2)}
+.ci{font-size:12px;color:var(--ink-3);margin-top:3px}
+.ci b{color:var(--ink-2);font-weight:600}
+.stack{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:12px 0 8px;gap:2px;background:#ffffff0d}
+.stack i{display:block;height:100%;min-width:3px;transition:width .6s ease}
+.cats{display:grid;grid-template-columns:10px 1fr auto auto;gap:5px 8px;align-items:baseline;font-size:12px}
+.cats i{width:9px;height:9px;border-radius:50%;align-self:center}
+.cats .n{text-align:right;color:var(--ink);font-weight:600}
+.cats .r{font-size:11px;color:var(--ink-3);text-align:right}
+.raw{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3)}
+.raw b{color:var(--ink);font-size:14px}
+.method{margin-top:8px;font-size:11px;color:var(--ink-3)}
+.method summary{cursor:pointer;color:#9fd2ff;list-style:none}
+.method summary::-webkit-details-marker{display:none}
+.method p{margin:6px 0 0;line-height:1.45}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:12px;font-size:12px}
 .kv dt{color:var(--ink-3)}.kv dd{margin:0;text-align:right;color:var(--ink-2)}
 .kv .new{color:#ffd28a;font-weight:600}
@@ -78,7 +93,7 @@ body.loading .ui{opacity:0;pointer-events:none}
 .toggles button[aria-pressed="true"]{color:var(--ink);border-color:#ffffff40;background:#ffffff10}
 
 /* Ficha */
-.info{top:330px;right:24px;width:290px;padding:16px;transform:translateX(330px);opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.info{top:330px;overflow:auto;right:24px;width:290px;padding:16px;transform:translateX(330px);opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
 .info.open{transform:none;opacity:1}
 .info .x{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;border:0;background:#ffffff10;color:var(--ink-2);cursor:pointer;font-size:15px;line-height:1}
 .info .x:hover{background:#ffffff22}
@@ -114,9 +129,11 @@ body.loading .ui{opacity:0;pointer-events:none}
 .toast b{color:#ffd28a}
 .toast button{border:0;border-radius:7px;background:var(--accent);color:#1b0d00;font-weight:700;padding:5px 10px;cursor:pointer;font-size:12px}
 .credit{position:fixed;z-index:3;bottom:6px;right:12px;font-size:10px;color:#7f9cabaa;pointer-events:none}
+body.info-open .keys{display:none}
 .keys{position:fixed;z-index:3;bottom:22px;right:24px;font-size:11px;color:var(--ink-3);text-align:right;line-height:1.7}
 .keys kbd{font:inherit;font-size:10px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--ink-2);background:#ffffff08}
-.reticle{width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 12px #fff8,inset 0 0 8px #fff5;animation:ret 1.6s ease-in-out infinite;pointer-events:none}
+.reticle-wrap{pointer-events:none}
+.reticle{width:34px;height:34px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 12px #fff8,inset 0 0 8px #fff5;animation:ret 1.6s ease-in-out infinite;pointer-events:none}
 @keyframes ret{50%{transform:scale(.72);opacity:.7}}
 .loader{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:radial-gradient(circle at 50% 50%,#0c1c2b,#02060d 70%);transition:opacity .8s ease}
 body:not(.loading) .loader{opacity:0;pointer-events:none}
@@ -162,17 +179,25 @@ body:not(.loading) .loader{opacity:0;pointer-events:none}
       <span><i style="background:var(--c-alto);box-shadow:0 0 8px var(--c-alto)"></i>alto · &lt; 500</span>
       <span><i style="background:var(--c-extremo);box-shadow:0 0 8px var(--c-extremo)"></i>extremo · ≥ 500</span>
     </div>
-    <div class="note">Cada punto es un píxel VIIRS de 375 m con calor anómalo, no un incendio distinto. Los más recientes brillan más.</div>
+    <div class="note">Cada punto es un píxel VIIRS de 375 m con calor anómalo; un incendio suele ocupar varios. Los más recientes brillan más.</div>
   </section>
 </aside>
 
-<section class="ui card status">
+<section class="ui card status" id="status">
   <div class="live" id="live"><span class="dot"></span><span id="liveText">Conectando…</span></div>
-  <div class="big num" id="count">—</div>
-  <div class="sub" id="countSub">detecciones</div>
+  <div class="est-label">Incendios activos estimados</div>
+  <div class="big num" id="fires">—</div>
+  <div class="ci num" id="firesCi">calculando…</div>
+  <div class="stack" id="stack"><i style="background:#ffd84a"></i><i style="background:#ff8a1f"></i><i style="background:#ff2b5a"></i></div>
+  <div class="cats num" id="cats"></div>
+  <div class="raw num"><b id="count">—</b> <span id="countSub">detecciones</span></div>
+  <details class="method">
+    <summary>¿Cómo se estima? ▾</summary>
+    <p>Un mismo incendio aparece en varios píxeles y en varias pasadas. Se agrupan las detecciones a menos de <i>r</i> km entre sí (un grupo = un incendio) y se simulan 500 escenarios Monte Carlo que varían: <i>r</i> entre 0.75 y 3 km; la probabilidad de falso positivo según la confianza (a priori Beta, medias 30 % baja, 3 % nominal, 1 % alta) y la fracción de fuentes industriales o volcanes (a priori Beta, media 8.6 %, la tasa observada en la capa gold). Se muestra la mediana y el intervalo del 2.5 al 97.5 %.</p>
+    <p>Columnas: estimación central e intervalo del 95 %. Tamaño según la potencia (FRP) sumada del incendio en su pasada más fuerte: pequeño &lt; 10 MW, mediano 10–100 MW, grande ≥ 100 MW. No corrige fuegos ocultos por nubes ni los que no coinciden con una pasada.</p>
+  </details>
   <dl class="kv">
-    <dt>Nuevas</dt><dd class="num" id="newCount">—</dd>
-    <dt>Última detección</dt><dd class="num" id="newest">—</dd>
+    <dt>Nuevas · última detección</dt><dd class="num"><span id="newCount">—</span> · <span id="newest">—</span></dd>
     <dt>Actualizado</dt><dd class="num" id="updated">—</dd>
   </dl>
   <div class="seg" id="windows" role="group" aria-label="Ventana de tiempo">
@@ -224,6 +249,7 @@ import * as THREE from 'three';
 import Globe from 'https://esm.sh/globe.gl@2.46.2?external=three';
 
 const REFRESH_MS = 60000;
+const MAX_FETCH_HOURS = 96;
 const CLASSES = [
   {key: 'bajo', max: 5, color: '#ffd84a', size: 4.5},
   {key: 'moderado', max: 50, color: '#ff9a1f', size: 6.5},
@@ -273,7 +299,7 @@ const globe = Globe({rendererConfig: {antialias: true, logarithmicDepthBuffer: f
   .ringColor(p => p.selected ? (t => `rgba(255,255,255,${1 - t})`) : (t => `rgba(255,190,90,${1 - t})`))
   .ringMaxRadius(p => p.selected ? 0.9 : 1.8).ringPropagationSpeed(1.1).ringRepeatPeriod(p => p.selected ? 900 : 1500)
   .htmlLat(p => p.lat).htmlLng(p => p.lon).htmlAltitude(0.003)
-  .htmlElement(() => Object.assign(document.createElement('div'), {className: 'reticle'}))
+  .htmlElement(() => { const wrap = document.createElement('div'); wrap.className = 'reticle-wrap'; wrap.append(Object.assign(document.createElement('div'), {className: 'reticle'})); return wrap; })
   .onGlobeClick(({lat, lng}) => pick(lat, lng));
 
 globe.width(innerWidth).height(innerHeight);
@@ -349,14 +375,14 @@ updateSun();
 // ---------------------------------------------------------------- capa de fuegos (sombreador propio)
 const fireMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: {uNow: {value: 0}, uFade: {value: 1}, uScale: {value: 1}, uPx: {value: 1}, uTime: {value: 0}, uGain: {value: 1}},
+  uniforms: {uNow: {value: 0}, uSpan: {value: 86400}, uFade: {value: 1}, uScale: {value: 1}, uPx: {value: 1}, uTime: {value: 0}, uGain: {value: 1}},
   vertexShader: `
     attribute vec3 color; attribute float aSize; attribute float aTime; attribute float aSeed;
-    uniform float uNow, uFade, uScale, uPx, uTime, uGain;
+    uniform float uNow, uSpan, uFade, uScale, uPx, uTime, uGain;
     varying vec3 vColor; varying float vAlpha;
     void main(){
       float age = uNow - aTime;
-      float visible = step(0.0, age);
+      float visible = step(0.0, age) * step(age, uSpan);  // solo las últimas h horas antes del cursor
       float fresh = exp(-max(age, 0.0) / uFade);
       float flick = 1.0 + 0.14 * sin(uTime * (2.5 + aSeed * 5.0) + aSeed * 60.0) * step(6.0, aSize);
       vColor = color;
@@ -415,6 +441,7 @@ let lastSun = 0;
   u.uScale.value = Math.min(2.4, Math.max(0.55, 0.62 / Math.pow(alt, 0.42)));
   u.uGain.value = Math.min(1, 0.55 + 0.35 / Math.max(alt, 0.1));
   u.uNow.value = (state.cursor ?? state.end) - state.base;
+  u.uSpan.value = state.hours * 3600;
   nightMat.uniforms.uStrength.value = state.night ? Math.min(1, Math.max(0.15, (alt - 0.08) / 0.9)) : 0;
   nightMesh.visible = state.night;
   if (u.uTime.value - lastSun > 20) { lastSun = u.uTime.value; updateSun(); }
@@ -464,7 +491,7 @@ function renderHotspots() {
   const now = state.cursor ?? state.end;
   const cells = new Map();
   for (const p of state.points) {
-    if (p.t > now) continue;
+    if (!isActive(p, now)) continue;
     const key = `${Math.floor(p.lat / 2)}|${Math.floor(p.lon / 2)}`;
     const c = cells.get(key) || {n: 0, frp: 0, lat: 0, lon: 0, top: p};
     c.n++; c.frp += p.frp || 0; c.lat += p.lat; c.lon += p.lon;
@@ -499,7 +526,7 @@ function pick(lat, lng) {
   const cos = Math.cos(lat * Math.PI / 180);
   let best = null, bestD = Infinity;
   for (const p of state.points) {
-    if (p.t > now) continue;
+    if (!isActive(p, now)) continue;
     const dLat = p.lat - lat, dLng = ((p.lon - lng + 540) % 360 - 180) * cos;
     const d = dLat * dLat + dLng * dLng;
     if (d < bestD) { bestD = d; best = p; }
@@ -511,6 +538,7 @@ function select(p) {
   state.selected = p;
   globe.htmlElementsData(p ? [p] : []);
   updateRings();
+  document.body.classList.toggle('info-open', !!p);
   if (!p) { $('info').classList.remove('open'); return; }
   controls.autoRotate = false;
   showInfo(p);
@@ -533,6 +561,11 @@ function showInfo(p) {
     ['Confianza', {l: 'baja', n: 'nominal', h: 'alta'}[p.conf] || p.conf || '—'],
     ['Ingerida en Mongo', fmtUtc(p.ing)],
   ];
+  const fire = fireOf(p);
+  if (fire) rows.unshift(['Incendio estimado', `${fire.cat} · ${nf.format(fire.n)} ${fire.n === 1 ? 'detección' : 'detecciones'} · pico ${fire.peak.toLocaleString('es-MX', {maximumFractionDigits: 0})} MW`]);
+  const infoTop = Math.round($('status').getBoundingClientRect().bottom + 12);
+  $('info').style.top = `${infoTop}px`;
+  $('info').style.maxHeight = `${Math.max(160, innerHeight - infoTop - 24)}px`;
   $('infoKv').innerHTML = '';
   rows.forEach(([k, v]) => { $('infoKv').append(Object.assign(document.createElement('dt'), {textContent: k}), Object.assign(document.createElement('dd'), {textContent: v})); });
   $('firmsLink').href = `https://firms.modaps.eosdis.nasa.gov/map/#d:24hrs;@${p.lon.toFixed(4)},${p.lat.toFixed(4)},12.0z`;
@@ -569,7 +602,7 @@ function drawHist() {
   if (span <= 0) return;
   const bin = binSeconds(), nb = Math.ceil(span / bin);
   const counts = new Array(nb).fill(0);
-  for (const t of state.times) counts[Math.min(nb - 1, Math.max(0, Math.floor((t - state.start) / bin)))]++;
+  for (const t of state.times) if (t >= state.start) counts[Math.min(nb - 1, Math.floor((t - state.start) / bin))]++;
   const max = Math.max(1, ...counts);
   const now = state.cursor ?? state.end;
   const bw = w / nb;
@@ -600,6 +633,11 @@ function drawHist() {
     }));
   }
 }
+// Detecciones activas en el instante `now`: adquiridas en (now - h, now].
+const isActive = (p, now) => p.t <= now && p.t > now - state.hours * 3600;
+function activeRange(now) {
+  return [visibleCount(now - state.hours * 3600), visibleCount(now)];
+}
 function visibleCount(now) {
   let lo = 0, hi = state.times.length;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (state.times[mid] <= now) lo = mid + 1; else hi = mid; }
@@ -611,8 +649,10 @@ function setCursor(t, {fromPlay = false} = {}) {
   const live = state.cursor == null;
   $('goLive').hidden = live;
   $('cursorLabel').textContent = live ? 'ahora' : fmtUtc(state.cursor);
-  $('count').textContent = nf.format(live ? state.points.length : visibleCount(state.cursor));
-  $('countSub').textContent = live ? `detecciones · últimas ${state.hours} h` : 'detecciones vistas hasta ese momento';
+  const [a, b] = activeRange(state.cursor ?? state.end);
+  $('count').textContent = nf.format(b - a);
+  $('countSub').textContent = live ? `detecciones VIIRS · últimas ${state.hours} h` : `detecciones VIIRS · ${state.hours} h previas`;
+  requestEstimate();
   setLive(live ? 'live' : 'replay');
   updateSun();
   drawHist();
@@ -653,6 +693,173 @@ function togglePlay() {
 }
 $('play').addEventListener('click', togglePlay);
 
+// ---------------------------------------------------------------- estimación de incendios reales
+// Corre en un Web Worker para no trabar la animación del globo.
+const SIZE_CATS = [
+  {key: 'pequeños', color: '#ffd84a', hint: '< 10 MW'},
+  {key: 'medianos', color: '#ff8a1f', hint: '10–100 MW'},
+  {key: 'grandes', color: '#ff2b5a', hint: '≥ 100 MW'},
+];
+const WORKER_SRC = `
+const D_KM = [0.75, 1, 1.25, 1.5, 2, 2.5, 3];   // radios de agrupación (incertidumbre de modelo)
+const REF = 3;                                   // 1.5 km: radio de referencia para la ficha
+const B = 500;                                   // escenarios Monte Carlo
+const SMALL = 10, LARGE = 100;                   // MW, FRP de la pasada más fuerte
+let data = null;
+onmessage = e => {
+  const m = e.data;
+  if (m.type === 'data') { data = m; return; }
+  if (m.type === 'estimate' && data) postMessage(estimate(m.a, Math.min(m.b, data.lat.length), m.id), []);
+};
+
+// Muestreo Gamma (Marsaglia y Tsang) y Beta = X / (X + Y).
+function normal() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function gamma(a) {
+  if (a < 1) return gamma(a + 1) * Math.pow(Math.random(), 1 / a);
+  const d = a - 1 / 3, c = 1 / Math.sqrt(9 * d);
+  for (;;) {
+    let x, v;
+    do { x = normal(); v = 1 + c * x; } while (v <= 0);
+    v = v * v * v; const u = Math.random();
+    if (u < 1 - 0.0331 * x * x * x * x || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+  }
+}
+const beta = (a, b) => { const x = gamma(a); return x / (x + gamma(b)); };
+
+// Componentes conexas: dos detecciones a menos de dKm quedan en el mismo incendio (union-find sobre rejilla).
+function cluster(v, dKm) {
+  const {lat, lon, frp, t, sat, conf} = v, k = lat.length;
+  const parent = new Int32Array(k);
+  for (let i = 0; i < k; i++) parent[i] = i;
+  const find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  const step = dKm / 111.32, step2 = step * step;
+  const xs = new Float64Array(k), grid = new Map();
+  for (let i = 0; i < k; i++) xs[i] = lon[i] * Math.cos(lat[i] * Math.PI / 180);
+  for (let i = 0; i < k; i++) {
+    const cx = Math.floor(xs[i] / step), cy = Math.floor(lat[i] / step);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const list = grid.get((cx + dx) * 1e6 + (cy + dy));
+      if (!list) continue;
+      for (const j of list) {
+        const ex = xs[i] - xs[j], ey = lat[i] - lat[j];
+        if (ex * ex + ey * ey <= step2) { const a = find(i), b = find(j); if (a !== b) parent[a] = b; }
+      }
+    }
+    const key = cx * 1e6 + cy, own = grid.get(key);
+    if (own) own.push(i); else grid.set(key, [i]);
+  }
+  const label = new Int32Array(k), ids = new Map();
+  for (let i = 0; i < k; i++) { const r = find(i); let c = ids.get(r); if (c === undefined) { c = ids.size; ids.set(r, c); } label[i] = c; }
+  const m = ids.size;
+  const n = new Int32Array(m), nl = new Int32Array(m), nn = new Int32Array(m), nh = new Int32Array(m);
+  const passFrp = new Map(), peak = new Float64Array(m), passes = new Map();
+  for (let i = 0; i < k; i++) {
+    const c = label[i];
+    n[c]++;
+    if (conf[i] === 0) nl[c]++; else if (conf[i] === 2) nh[c]++; else nn[c]++;
+    // Una pasada = mismo satélite y misma ventana de 10 min de adquisición.
+    const pk = sat[i] * 1e6 + Math.round(t[i] / 600);
+    let pid = passes.get(pk); if (pid === undefined) { pid = passes.size; passes.set(pk, pid); }
+    const key = c * 1e5 + pid, v = (passFrp.get(key) || 0) + (frp[i] > 0 ? frp[i] : 0);
+    passFrp.set(key, v);
+    if (v > peak[c]) peak[c] = v;
+  }
+  const cat = new Uint8Array(m);
+  for (let c = 0; c < m; c++) cat[c] = peak[c] < SMALL ? 0 : peak[c] < LARGE ? 1 : 2;
+  return {m, label, n, nl, nn, nh, peak, cat};
+}
+
+function quantiles(arr) {
+  const s = Float64Array.from(arr).sort();
+  const q = p => s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))];
+  return [q(0.025), q(0.5), q(0.975)];
+}
+
+function estimate(a, b, id) {
+  const started = performance.now();
+  const v = {};
+  for (const f of ['lat', 'lon', 'frp', 't', 'sat', 'conf']) v[f] = data[f].subarray(a, Math.max(a, b));
+  const clusters = D_KM.map(d => cluster(v, d));
+  const total = new Float64Array(B), bySize = [new Float64Array(B), new Float64Array(B), new Float64Array(B)];
+  for (let b = 0; b < B; b++) {
+    const C = clusters[Math.floor(Math.random() * D_KM.length)];
+    const lpl = Math.log(beta(3, 7)), lpn = Math.log(beta(3, 97)), lph = Math.log(beta(1, 99));
+    const pStatic = beta(17.3, 182.7);
+    const cnt = [0, 0, 0];
+    for (let c = 0; c < C.m; c++) {
+      const pFalse = Math.exp(C.nl[c] * lpl + C.nn[c] * lpn + C.nh[c] * lph);  // falso solo si todas sus detecciones lo son
+      if (Math.random() < pFalse || Math.random() < pStatic) continue;
+      cnt[C.cat[c]]++;
+    }
+    total[b] = cnt[0] + cnt[1] + cnt[2];
+    for (let s = 0; s < 3; s++) bySize[s][b] = cnt[s];
+  }
+  const ref = clusters[REF];
+  return {
+    id, ver: data.ver, a, b,
+    total: quantiles(total), sizes: bySize.map(quantiles),
+    raw: D_KM.map((d, i) => [d, clusters[i].m]),
+    ref: {label: ref.label, n: ref.n, peak: ref.peak, cat: ref.cat},
+    ms: Math.round(performance.now() - started),
+  };
+}
+`;
+let estimator = null, estBusy = false, estPending = false, estId = 0, estimateResult = null;
+try {
+  estimator = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], {type: 'text/javascript'})));
+  estimator.onmessage = e => {
+    estBusy = false;
+    estimateResult = e.data;
+    renderEstimate();
+    if (estPending) { estPending = false; requestEstimate(); }
+  };
+  estimator.onerror = () => { estBusy = false; $('firesCi').textContent = 'No se pudo calcular la estimación'; };
+} catch (_) { /* sin workers: el panel se queda con las detecciones */ }
+function sendEstimatorData() {
+  if (!estimator) return;
+  state.ver = (state.ver || 0) + 1;
+  const n = state.points.length;
+  const msg = {type: 'data', ver: state.ver, lat: new Float64Array(n), lon: new Float64Array(n), frp: new Float64Array(n), t: new Float64Array(n), sat: new Uint8Array(n), conf: new Uint8Array(n)};
+  state.points.forEach((p, i) => {
+    msg.lat[i] = p.lat; msg.lon[i] = p.lon; msg.frp[i] = p.frp ?? 0; msg.t[i] = p.t ?? 0;
+    msg.sat[i] = p.sat === 'N21' ? 2 : 1;
+    msg.conf[i] = p.conf === 'l' ? 0 : p.conf === 'h' ? 2 : 1;
+  });
+  estimator.postMessage(msg, [msg.lat.buffer, msg.lon.buffer, msg.frp.buffer, msg.t.buffer, msg.sat.buffer, msg.conf.buffer]);
+}
+function requestEstimate() {
+  if (!estimator || !state.points.length) return;
+  if (estBusy) { estPending = true; return; }
+  estBusy = true;
+  const [a, b] = activeRange(state.cursor ?? state.end);
+  estimator.postMessage({type: 'estimate', a, b, id: ++estId});
+}
+const roundEst = v => v >= 1000 ? Math.round(v / 10) * 10 : Math.round(v);
+function renderEstimate() {
+  const r = estimateResult;
+  if (!r) return;
+  const [lo, med, hi] = r.total;
+  $('fires').textContent = `≈ ${nf.format(roundEst(med))}`;
+  $('firesCi').innerHTML = `IC 95 %: <b>${nf.format(roundEst(lo))} – ${nf.format(roundEst(hi))}</b> · ${state.cursor == null ? `últimas ${state.hours} h` : `${state.hours} h previas al cursor`}`;
+  const sum = r.sizes.reduce((a, q) => a + q[1], 0) || 1;
+  [...$('stack').children].forEach((el, i) => { el.style.width = `${(100 * r.sizes[i][1] / sum).toFixed(2)}%`; });
+  $('cats').innerHTML = '';
+  r.sizes.forEach(([l, m, h], i) => {
+    const c = SIZE_CATS[i];
+    $('cats').insertAdjacentHTML('beforeend',
+      `<i style="background:${c.color};box-shadow:0 0 6px ${c.color}"></i><span title="FRP de su pasada más fuerte ${c.hint}">${c.key[0].toUpperCase() + c.key.slice(1)}</span><span class="n">≈ ${nf.format(roundEst(m))}</span>` +
+      `<span class="r" title="Intervalo del 95 %">${nf.format(roundEst(l))} – ${nf.format(roundEst(h))}</span>`);
+  });
+  $('fires').title = `Grupos según el radio: ${r.raw.map(([d, m]) => `${d} km → ${nf.format(m)}`).join(' · ')} · cálculo en ${r.ms} ms`;
+  if (state.selected) showInfo(state.selected);
+}
+function fireOf(p) {
+  const r = estimateResult;
+  if (!r || r.ver !== state.ver || p.i == null || p.i < r.a || p.i >= r.b) return null;
+  const c = r.ref.label[p.i - r.a];
+  return {cat: SIZE_CATS[r.ref.cat[c]].key.replace(/s$/, ''), n: r.ref.n[c], peak: r.ref.peak[c]};
+}
+
 // ---------------------------------------------------------------- datos
 function setLive(mode, text) {
   const el = $('live');
@@ -672,29 +879,32 @@ function toast(list) {
 }
 async function refresh() {
   try {
-    const response = await fetch(`/api/fires?hours=${state.hours}`, {cache: 'no-store'});
+    // Se pide el doble de la ventana: al repetir, cada instante necesita sus h horas previas.
+    const response = await fetch(`/api/fires?hours=${Math.min(MAX_FETCH_HOURS, state.hours * 2)}`, {cache: 'no-store'});
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     const idx = Object.fromEntries(data.columns.map((c, i) => [c, i]));
     const points = data.rows.map(r => ({lat: r[idx.lat], lon: r[idx.lon], frp: r[idx.frp], t: r[idx.t], ing: r[idx.ing], sat: r[idx.sat], dn: r[idx.dn], conf: r[idx.conf]}));
     points.sort((a, b) => (a.t || 0) - (b.t || 0));
-    newOnes = (state.firstLoad || state.lastIngested == null) ? [] : points.filter(p => p.ing && p.ing > state.lastIngested);
+    points.forEach((p, i) => { p.i = i; });
+    const windowStart = data.generated_at - state.hours * 3600;
+    newOnes = (state.firstLoad || state.lastIngested == null) ? [] : points.filter(p => p.ing && p.ing > state.lastIngested && p.t > windowStart);
     state.lastIngested = data.newest_ingested ?? state.lastIngested;
     state.points = points;
     state.times = points.map(p => p.t || 0);
     state.end = Math.max(data.generated_at, data.newest_acq || 0);
-    state.start = data.generated_at - data.hours * 3600;
-    state.base = state.start;
-    fireMat.uniforms.uFade.value = data.hours * 3600 * 0.3;
+    state.start = windowStart;
+    state.base = data.generated_at - data.hours * 3600;
+    fireMat.uniforms.uFade.value = state.hours * 3600 * 0.3;
     buildFires();
-    $('countSub').textContent = `detecciones · últimas ${data.hours} h`;
+    sendEstimatorData();
     $('newCount').textContent = state.firstLoad ? '—' : `+${nf.format(newOnes.length)}`;
     $('newCount').classList.toggle('new', !state.firstLoad && newOnes.length > 0);
     $('newest').textContent = fmtAgo(data.newest_acq);
     $('newest').title = fmtUtc(data.newest_acq);
     $('updated').textContent = new Date().toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
     if (!state.firstLoad) toast(newOnes);
-    if (!state.playing) setCursor(state.cursor);
+    if (!state.playing) setCursor(state.cursor); else requestEstimate();
     renderHotspots();
     state.firstLoad = false;
     if (document.body.classList.contains('loading')) {
@@ -744,7 +954,7 @@ addEventListener('keydown', e => {
 });
 
 // Expuesto para demos desde la consola y para las pruebas automatizadas.
-window.firmsGlobe = {globe, layers: {fires, nightMesh}, state, pick, select, refresh, flyTo, setCursor, togglePlay, countryAt};
+window.firmsGlobe = {globe, layers: {fires, nightMesh}, estimate: () => estimateResult, state, pick, select, refresh, flyTo, setCursor, togglePlay, countryAt};
 
 refresh();
 setInterval(() => { if (!state.playing) refresh(); }, REFRESH_MS);
