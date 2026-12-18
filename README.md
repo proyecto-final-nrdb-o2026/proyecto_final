@@ -9,7 +9,7 @@ Proyecto final de **Bases de Datos No Relacionales (COM-22102, Otoño 2026, ITAM
 | Integrante | GitHub |
 | --- | --- |
 | Job Alcántara | [@JobAlcantara](https://github.com/JobAlcantara) |
-| Gerardo Villanueva | — |
+| Gerardo Villanueva | [@geraVillV](https://github.com/geraVillV) |
 | Jorge Ruvalcaba | [@GeorgeRuv](https://github.com/GeorgeRuv) |
 | Angel Castañeda | — |
 
