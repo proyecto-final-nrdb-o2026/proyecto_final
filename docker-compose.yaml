@@ -328,6 +328,66 @@ services:
     networks:
       - project-net
 
+  ingest:
+    profiles: ["ingest"]
+    image: firms-ingest:1
+    build:
+      context: .
+      dockerfile: docker/ingest/Dockerfile
+    # Si el proceso termina (fallo de FIRMS, Mongo sin quorum, kill), Docker lo
+    # reinicia; el primer sondeo recupera la ventana reciente mediante upserts.
+    restart: unless-stopped
+    environment:
+      MAP_KEY: ${MAP_KEY:-}
+      MONGO_HOST: mongo-router
+      MONGO_PORT: "27017"
+      MONGO_DATABASE: ${MONGO_DATABASE:-firms}
+      MONGO_COLLECTION: ${MONGO_COLLECTION:-events}
+      MONGO_INGEST_PASSWORD: ${MONGO_INGEST_PASSWORD:?Ejecuta scripts/prepare-env.ps1 o scripts/prepare-env.sh}
+    volumes:
+      - ./data/raw/firms/actual:/app/data/raw/firms/actual
+    depends_on:
+      mongo-add-shards:
+        condition: service_completed_successfully
+    networks:
+      - project-net
+
+  spark-gold:
+    profiles: ["etl"]
+    image: firms-spark-job:4.1.4
+    entrypoint: ["/bin/bash", "/opt/firms/submit.sh", "gold_job"]
+    environment:
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_SPARK_PASSWORD: ${MINIO_SPARK_PASSWORD:?Ejecuta scripts/prepare-env.ps1 o scripts/prepare-env.sh}
+      ANALYTICS_BUCKET: firms-analytics
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+      spark-worker:
+        condition: service_started
+    volumes:
+      - spark-ivy:/opt/spark/work-dir/.ivy
+    networks:
+      - project-net
+
+  spark-analytics:
+    profiles: ["etl"]
+    image: firms-spark-job:4.1.4
+    entrypoint: ["/bin/bash", "/opt/firms/submit.sh", "analytics_job"]
+    environment:
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_SPARK_PASSWORD: ${MINIO_SPARK_PASSWORD:?Ejecuta scripts/prepare-env.ps1 o scripts/prepare-env.sh}
+      ANALYTICS_BUCKET: firms-analytics
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+      spark-worker:
+        condition: service_started
+    volumes:
+      - spark-ivy:/opt/spark/work-dir/.ivy
+    networks:
+      - project-net
+
 volumes:
   mongo-keyfile:
   configsvr1-data:

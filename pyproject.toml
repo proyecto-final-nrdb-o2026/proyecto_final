@@ -4,15 +4,29 @@ version = "0.1.0"
 description = "Pipeline distribuido para detecciones de NASA FIRMS"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
+# Dependencias del consumidor de ingesta; la imagen `ingest` instala solo estas.
 dependencies = [
-    "boto3>=1.35,<2",
     "httpx>=0.27,<1",
+    "pymongo>=4.10,<5",
+    "python-dotenv>=1.0,<2",
+]
+
+[dependency-groups]
+# Referencia geográfica, pruebas de carga, gráficas y trazabilidad en el host.
+analysis = [
+    "boto3>=1.35,<2",
+    "geopandas>=1.0,<2",
+    "matplotlib>=3.9,<4",
     "pandas>=2.2,<3",
     "pyarrow>=18,<25",
-    "pymongo>=4.10,<5",
+    "pyogrio>=0.10,<1",
+    "shapely>=2.0,<3",
+    "tabulate>=0.9,<1",
+]
+spark = [
     "pyspark>=4.1,<4.2",
-    "python-dotenv>=1.0,<2",
 ]
 
 [tool.uv]
 package = false
+default-groups = ["analysis", "spark"]

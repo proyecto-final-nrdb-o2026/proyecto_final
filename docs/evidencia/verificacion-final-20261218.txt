@@ -1,0 +1,20 @@
+## verify-failover
+  shard: 'shard2RS',
+  previous: 'shard2-1:27017',
+  elected: 'shard2-2:27017',
+  recoverySeconds: 1.01,
+  before: 200,
+  after: 200,
+  verified: 400
+}
+## test_spark_normalization
+Ran 1 test in 8.521s
+OK
+## test_gold_rules
+Ran 3 tests in 11.444s
+OK
+## test_queries
+(primera corrida: FAIL en test_q2_has_one_peak_week_per_province porque esperaba 23 semanas;
+ la consulta Q2 se acotó al 10 de julio y ahora son 20. Se actualizó la aserción.)
+Ran 4 tests in 10.919s
+OK

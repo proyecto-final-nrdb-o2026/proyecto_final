@@ -1,0 +1,9 @@
+{
+    "output": "s3a://firms-analytics/versions/20261218T073455189843Z",
+    "started_at_utc": "2026-12-18T07:34:55.189843+00:00",
+    "exported_at_utc": "2026-12-18T07:43:46.865314+00:00",
+    "mongo_rows": 7856812,
+    "parquet_rows": 7856812,
+    "rejected_rows": 0,
+    "duplicate_rows": 0
+}

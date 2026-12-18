@@ -1,0 +1,43 @@
+{
+  "built_at_utc": "2026-12-18T05:35:34.032086+00:00",
+  "cell_size_degrees": 0.1,
+  "cell_id": "floor((lat + 90) * 10) * 3600 + floor((lon + 180) * 10)",
+  "content_sha256": "abb87e321d7c24e0a9ec8850f254812c9fa4b371fb00f0497541425ad1bc9f96",
+  "sources": {
+    "admin0": {
+      "url": "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip",
+      "name": "Natural Earth 1:10m Admin 0 – Countries (v5.1)",
+      "license": "Dominio público (Natural Earth)",
+      "file": "ne_10m_admin_0_countries.zip"
+    },
+    "admin1": {
+      "url": "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_1_states_provinces.zip",
+      "name": "Natural Earth 1:10m Admin 1 – States, Provinces (v5.1)",
+      "license": "Dominio público (Natural Earth)",
+      "file": "ne_10m_admin_1_states_provinces.zip"
+    },
+    "ecoregions": {
+      "url": "https://storage.googleapis.com/teow2016/Ecoregions2017.zip",
+      "name": "RESOLVE Ecoregions 2017 (Dinerstein et al., BioScience 2017)",
+      "license": "CC-BY 4.0",
+      "file": "Ecoregions2017.zip"
+    }
+  },
+  "cells": 2226122,
+  "cells_by_assignment": {
+    "centroide": 2142673,
+    "cercania": 83449
+  },
+  "cells_by_continent": {
+    "Antarctica": 617654,
+    "North America": 396807,
+    "Europe": 392742,
+    "Asia": 319030,
+    "Africa": 259541,
+    "South America": 157682,
+    "Oceania": 82205,
+    "Seven seas (open ocean)": 461
+  },
+  "cells_without_admin1": 1922,
+  "cells_without_biome": 623379
+}

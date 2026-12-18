@@ -1,0 +1,28 @@
+test_http_request_does_not_log_key (test_actual_logging.ActualLoggingTest.test_http_request_does_not_log_key) ... ok
+test_restart_recovers_new_row_without_duplicate (test_actual_recovery.RecoveryTest.test_restart_recovers_new_row_without_duplicate) ... 2026-12-18 01:36:56,402 INFO Conexión a MongoDB verificada: localhost:27017/firms.events
+2026-12-18 01:36:56,402 INFO Polling iniciado; se recupera la ventana reciente mediante upserts. Salida CSV: /tmp/tmp_d8w3a4q/extraction-0.csv; intervalo: 60.0 s
+2026-12-18 01:36:56,471 INFO Polling detenido. Archivo guardado: /tmp/tmp_d8w3a4q/extraction-0.csv
+2026-12-18 01:36:56,475 INFO Conexión a MongoDB verificada: localhost:27017/firms.events
+2026-12-18 01:36:56,475 INFO Polling iniciado; se recupera la ventana reciente mediante upserts. Salida CSV: /tmp/tmp_d8w3a4q/extraction-1.csv; intervalo: 60.0 s
+2026-12-18 01:36:56,497 INFO Polling detenido. Archivo guardado: /tmp/tmp_d8w3a4q/extraction-1.csv
+2026-12-18 01:36:56,500 INFO Conexión a MongoDB verificada: localhost:27017/firms.events
+2026-12-18 01:36:56,500 INFO Polling iniciado; se recupera la ventana reciente mediante upserts. Salida CSV: /tmp/tmp_d8w3a4q/extraction-2.csv; intervalo: 60.0 s
+2026-12-18 01:36:56,518 INFO Polling detenido. Archivo guardado: /tmp/tmp_d8w3a4q/extraction-2.csv
+ok
+test_frp_classes_confidence_and_time_columns (test_gold_rules.GoldRulesTest.test_frp_classes_confidence_and_time_columns) ... skipped 'Run explicitly in the Spark image'
+test_ocean_rows_are_kept_and_cell_aggregate_matches (test_gold_rules.GoldRulesTest.test_ocean_rows_are_kept_and_cell_aggregate_matches) ... skipped 'Run explicitly in the Spark image'
+test_vegetation_rule_by_type_and_static_cells (test_gold_rules.GoldRulesTest.test_vegetation_rule_by_type_and_static_cells) ... skipped 'Run explicitly in the Spark image'
+test_q1_limits_ten_countries_per_month (test_queries.AnalyticalQueriesTest.test_q1_limits_ten_countries_per_month) ... skipped 'Run explicitly in the Spark image'
+test_q2_has_one_peak_week_per_province (test_queries.AnalyticalQueriesTest.test_q2_has_one_peak_week_per_province) ... skipped 'Run explicitly in the Spark image'
+test_q3_splits_interrupted_streaks (test_queries.AnalyticalQueriesTest.test_q3_splits_interrupted_streaks) ... skipped 'Run explicitly in the Spark image'
+test_q5_requires_seven_days_of_history (test_queries.AnalyticalQueriesTest.test_q5_requires_seven_days_of_history) ... skipped 'Run explicitly in the Spark image'
+test_documented_example (test_reference.CellIndexTest.test_documented_example) ... ok
+test_upper_edges_are_clamped (test_reference.CellIndexTest.test_upper_edges_are_clamped) ... ok
+test_known_places (test_reference.ReferenceGridTest.test_known_places) ... ok
+test_open_ocean_is_absent_and_ids_unique (test_reference.ReferenceGridTest.test_open_ocean_is_absent_and_ids_unique) ... ok
+test_invalid_rows_duplicates_and_optional_values (test_spark_normalization.SparkNormalizationTest.test_invalid_rows_duplicates_and_optional_values) ... skipped 'Run explicitly in the Spark image'
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.728s
+
+OK (skipped=8)

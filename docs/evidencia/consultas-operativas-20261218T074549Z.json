@@ -1,0 +1,83 @@
+[
+  {
+    "query": "Detección por `_id`",
+    "filter": {
+      "_id": "809f313cccccf5e4359da9a0d30d54c9051c277e98edd4102c1a1c3fbf3c73fe"
+    },
+    "median_ms": 0.72,
+    "p95_ms": 1.07,
+    "router_stage": "SINGLE_SHARD",
+    "shards_targeted": 1,
+    "shard_stages": [
+      "EXPRESS_IXSCAN"
+    ],
+    "keys_examined": 1,
+    "docs_examined": 1,
+    "returned": 1,
+    "server_ms": 111
+  },
+  {
+    "query": "Últimas 100 detecciones de `VIIRS_NOAA21_NRT`",
+    "filter": {
+      "source_product": "VIIRS_NOAA21_NRT"
+    },
+    "median_ms": 2.98,
+    "p95_ms": 3.38,
+    "router_stage": "SHARD_MERGE_SORT",
+    "shards_targeted": 2,
+    "shard_stages": [
+      "FETCH",
+      "IXSCAN",
+      "LIMIT",
+      "SHARDING_FILTER"
+    ],
+    "keys_examined": 200,
+    "docs_examined": 200,
+    "returned": 200,
+    "server_ms": 19
+  },
+  {
+    "query": "Conteo de `VIIRS_NOAA21_NRT` en 24 h",
+    "filter": {
+      "source_product": "VIIRS_NOAA21_NRT",
+      "acq_datetime_utc": {
+        "$gte": "2026-12-17 07:28:00",
+        "$lte": "2026-12-18 07:28:00"
+      }
+    },
+    "median_ms": 55.1,
+    "p95_ms": 60.28,
+    "router_stage": "SHARD_MERGE",
+    "shards_targeted": 2,
+    "shard_stages": [
+      "COUNT",
+      "FETCH",
+      "IXSCAN",
+      "SHARDING_FILTER"
+    ],
+    "keys_examined": 54215,
+    "docs_examined": 54215,
+    "returned": 0,
+    "server_ms": 100
+  },
+  {
+    "query": "Conteo nocturno de alta confianza (campos sin índice, contraste)",
+    "filter": {
+      "daynight": "N",
+      "confidence": "h"
+    },
+    "median_ms": 3020.72,
+    "p95_ms": 3350.34,
+    "router_stage": "SHARD_MERGE",
+    "shards_targeted": 2,
+    "shard_stages": [
+      "COLLSCAN",
+      "COUNT",
+      "SHARDING_FILTER"
+    ],
+    "keys_examined": 0,
+    "docs_examined": 7856820,
+    "returned": 0,
+    "server_ms": 4411
+  }
+]

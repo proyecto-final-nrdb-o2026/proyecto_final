@@ -1,0 +1,15 @@
+biome_name,detections,night_share_pct,day_frp_p50,day_frp_p90,day_frp_p99,night_frp_p50,night_frp_p90,night_frp_p99,night_day_median_ratio
+"Tropical & Subtropical Grasslands, Savannas & Shrublands",2508730,13.8,7.78,25.18,107.96,1.61,4.86,18.09,0.207
+Tropical & Subtropical Moist Broadleaf Forests,1638470,20.44,7.09,26.78,146.71,1.62,4.07,13.43,0.228
+Boreal Forests/Taiga,871629,48.38,13.28,80.46,331.01,2.27,6.92,34.78,0.171
+Tropical & Subtropical Dry Broadleaf Forests,491698,23.01,6.74,19.12,73.48,1.58,4.4,15.52,0.234
+Temperate Broadleaf & Mixed Forests,369113,28.52,6.6,23.9,111.06,1.66,5.54,21.73,0.252
+Deserts & Xeric Shrublands,336246,26.9,7.52,28.6,157.71,1.86,8.13,45.2,0.247
+"Temperate Grasslands, Savannas & Shrublands",262867,27.07,7.32,26.9,119.44,1.79,7.9,73.08,0.245
+Flooded Grasslands & Savannas,229567,16.88,8.92,27.47,99.24,2.0,7.23,30.26,0.224
+Tropical & Subtropical Coniferous Forests,149530,38.52,7.89,22.82,92.42,1.76,5.08,16.14,0.223
+Temperate Conifer Forests,143956,55.77,12.65,81.0,328.59,2.59,10.65,59.73,0.205
+"Mediterranean Forests, Woodlands & Scrub",70232,23.92,8.66,35.57,167.99,1.46,7.78,58.22,0.169
+Montane Grasslands & Shrublands,42881,25.9,6.98,22.88,98.37,1.5,4.52,14.93,0.215
+Mangroves,34101,13.06,7.72,27.52,124.03,2.0,6.79,32.15,0.259
+Tundra,26772,38.53,10.62,45.94,238.58,2.72,8.81,28.97,0.256

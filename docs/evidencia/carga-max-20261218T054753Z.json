@@ -1,0 +1,31 @@
+{
+  "label": "carga",
+  "started_at_utc": "2026-12-18T05:47:53+00:00",
+  "mode": "max",
+  "target_rate_events_per_s": null,
+  "duration_s": 60.11,
+  "source": "CSV VIIRS_NOAA20_SP/2018-04-01_2018-04-05.csv",
+  "write_concern": "w=majority, j=true, wtimeout=15000",
+  "events_sent": 424000,
+  "unique_ids_sent": 424000,
+  "upserted": 424000,
+  "matched_on_retry": 0,
+  "final_majority_count": 424000,
+  "lost_events": 0,
+  "duplicates": 0,
+  "retries": 0,
+  "throughput_events_per_s": 7053.6,
+  "batches": 424,
+  "batch_latency_ms": {
+    "p50": 122.5,
+    "p95": 198.4,
+    "p99": 370.9,
+    "max": 621.9,
+    "mean": 134.3
+  },
+  "documents_per_shard": {
+    "shard1RS": 211969,
+    "shard2RS": 212031
+  },
+  "scratch_database_removed": true
+}
