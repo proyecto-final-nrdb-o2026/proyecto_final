@@ -104,7 +104,7 @@
 
 ## 9. README: etapas 1 y 2 y forma final
 
-- [ ] 9.1 Reestructurar el README con una tabla de contenidos que siga el orden de la rúbrica y una sección de integrantes. Confirmar los nombres completos con el equipo y verificar que cada encabezado de etapa existe.
+- [x] 9.1 Reestructurar el README con una tabla de contenidos que siga el orden de la rúbrica y una sección de integrantes. Confirmar los nombres completos con el equipo y verificar que cada encabezado de etapa existe.
 - [x] 9.2 Etapa 1: agregar encabezados propios para Resumen, Origen y autoría, Diccionario (incluidos `_id`, `source_product`, `source_kind`, `source_file`, `source_line`, `ingested_at`, `raw`, `acq_datetime_utc` y los campos gold y de referencia), Cuantitativas, Cualitativas, Texto no estructurado, Series temporales y Ética. Verificar contra el spec `documentacion-proyecto`.
 - [x] 9.3 Etapa 2:
   - enlazar `assets/arquitectura_proyecto_final.jpeg` y actualizar el mermaid de punta a punta;

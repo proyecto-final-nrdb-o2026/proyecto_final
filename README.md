@@ -10,8 +10,8 @@ Proyecto final de **Bases de Datos No Relacionales (COM-22102, Otoño 2026, ITAM
 | --- | --- |
 | Job Alcántara | [@JobAlcantara](https://github.com/JobAlcantara) |
 | Gerardo Villanueva | — |
-| GeorgeRuv | [@GeorgeRuv](https://github.com/GeorgeRuv) |
-| Angel | — |
+| Jorge Ruvalcaba | [@GeorgeRuv](https://github.com/GeorgeRuv) |
+| Angel Castañeda | — |
 
 Repositorio de la organización [`proyecto-final-nrdb-o2026`](https://github.com/proyecto-final-nrdb-o2026/proyecto_final).
 
@@ -591,6 +591,52 @@ WINDOW w AS (PARTITION BY country_iso3, YEAR(acq_date) ORDER BY acq_date ROWS BE
 | Q1 | Canadá 1.º en junio 2023 con 36.6 % de la FRP mundial | ¿Qué país concentra la actividad? |
 | Q5 | Canadá · 22 jun 2023: z = 3.9, 4.3 veces su línea base | ¿Es un día fuera de lo normal? |
 
+### Visualización en tiempo real: globo de incendios
+
+![Globo de incendios en tiempo real](assets/charts/globo_tiempo_real.png)
+
+El análisis por lotes responde preguntas sobre el pasado; el globo muestra **lo que está ardiendo ahora**. Es un servicio aparte (`globe`) que lee la verdad operativa de MongoDB. Toma las detecciones NRT que el consumidor `ingest` acaba de insertar y las dibuja sobre un globo 3D con imagen satelital.
+
+```mermaid
+flowchart LR
+    F[FIRMS API] -->|ingest, cada 60 s| M[(MongoDB<br/>firms.events)]
+    M -->|firms_spark · readConcern majority<br/>readPreference secondaryPreferred| A[viz/globe_server.py<br/>GET /api/fires?hours=24]
+    A -->|JSON gzip, caché 30 s| B[Navegador<br/>globe.gl + teselas Esri]
+    B -->|fetch cada 60 s| A
+```
+
+**Servidor** (`viz/globe_server.py`, solo biblioteca estándar + `pymongo`):
+- **Consulta:** `{source_product: {$in: [NRT]}, acq_datetime_utc: {$gte: ahora − h}}`. Usa el índice `source_product + acq_datetime_utc` y responde unas 112 mil detecciones de 24 h en ~1 s (1.1 MB comprimido).
+- **Cuenta de solo lectura `firms_spark`:** el globo no puede escribir en la base.
+- **`secondaryPreferred`:** lee de un secundario para no cargar al primario que recibe la ingesta. Es la recomendación que salió de la [prueba de carga simultánea](#garantía-de-caudal-pruebas-de-carga).
+- **Caché de 30 s por ventana:** muchos navegadores abiertos no multiplican las consultas a Mongo.
+- **Rutas fijas:** `/`, `/api/fires`, `/api/health`. Cualquier otra devuelve 404 y no se sirve ningún archivo por ruta.
+
+**Página** (`viz/static/index.html`, basada en la maqueta original del equipo):
+- **Teselas:** imagen satelital de Esri que gana detalle al acercarse, hasta nivel ciudad.
+- **Puntos:** partículas de tamaño constante en pantalla, coloreadas con la misma `frp_class` de la capa gold.
+- **Actualización:** cada 60 s, con anillos animados sobre las detecciones que llegaron desde la actualización anterior.
+- **Ventanas:** 6, 24 y 48 h.
+- **Clic en un punto:** muestra su ficha (hora, FRP, satélite, día o noche, confianza, hora de ingesta).
+- **Vista inicial por URL:** `http://127.0.0.1:8090/#9,-1,0.15` abre directamente sobre el Sahel.
+
+![Zoom sobre Ghana con la ficha de una detección](assets/charts/globo_zoom_detalle.png)
+
+```bash
+docker compose --profile ingest --profile globe up -d ingest globe
+# abrir http://127.0.0.1:8090
+```
+
+Se probó así:
+- Pruebas unitarias del servidor (`tests/test_globe_server.py`).
+- Chrome sin pantalla con Playwright:
+  - carga en vivo;
+  - zoom con teselas;
+  - clic que abre la ficha;
+  - cambio de ventana de 24 h (112,342) a 6 h (9,348);
+  - anillos para las detecciones nuevas;
+  - sin errores de JavaScript.
+
 ### Conclusiones
 
 1. **La arquitectura cumple su papel.**
@@ -646,6 +692,8 @@ docker compose run --rm spark-analytics
 # 7. Resultados locales, gráficas y trazabilidad
 uv run python analysis/charts.py
 uv run python analysis/traceability.py
+# 8. Globo de incendios en tiempo real -> http://127.0.0.1:8090
+docker compose --profile globe up -d globe
 ```
 
 ### Pruebas
@@ -679,6 +727,8 @@ etl/queries/                  Las cinco consultas analíticas
 etl/firms_common.py           Sesión S3A, versiones, cell_id
 analysis/charts.py            Descarga resultados y genera assets/charts/*.png
 analysis/traceability.py      Reporte de trazabilidad docs/trazabilidad.md
+viz/globe_server.py           API de solo lectura sobre Mongo + globo en tiempo real
+viz/static/index.html         Globo 3D (globe.gl) con detecciones NRT
 scripts/load_test.py          Prueba de carga sin pérdida
 scripts/chaos_test.sh         Caída del primario durante la carga
 scripts/operational_queries.py  Latencia y planes de consultas puntuales

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Globo FIRMS | Incendios en tiempo real</title>
+<script src="https://unpkg.com/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#030914;color:#f5f8ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#globe{position:fixed;inset:0}
+.panel{position:fixed;z-index:2;background:#071521d9;border:1px solid #ffffff20;border-radius:10px;backdrop-filter:blur(6px)}
+.top{top:28px;left:34px;pointer-events:none}
+.top small{color:#80a9ba;letter-spacing:.18em;text-transform:uppercase;font-size:11px}
+.top{text-shadow:0 1px 3px #000,0 0 12px #000c}
+.top h1{font-size:24px;margin:8px 0}
+.top p{font-size:13px;color:#b6c9d4;margin:0}
+.status{top:28px;right:28px;padding:12px 16px;font-size:12px;color:#bcd3df;min-width:250px}
+.live{display:flex;align-items:center;gap:8px;font-weight:600;color:#f5f8ff;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 #3ddc84aa;animation:pulse 2s infinite}
+.dot.error{background:#ff5a4f;animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #3ddc8499}70%{box-shadow:0 0 0 8px #3ddc8400}100%{box-shadow:0 0 0 0 #3ddc8400}}
+.status .row{margin-top:6px}
+.status b{color:#f5f8ff}
+.windows{display:flex;gap:6px;margin-top:10px}
+.windows button{flex:1;background:#102431;color:#bcd3df;border:1px solid #ffffff24;border-radius:6px;padding:5px 0;font:inherit;cursor:pointer}
+.windows button.active{background:#ff951f;color:#1a0d00;border-color:#ff951f;font-weight:700}
+.legend{bottom:28px;left:34px;padding:14px 18px;font-size:13px;color:#b6c9d4;pointer-events:none}
+.legend .items{display:flex;gap:14px;margin:8px 0 10px}
+.legend .items span{display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.legend .note{font-size:11px;color:#80a9ba;max-width:420px}
+.info{bottom:28px;right:28px;padding:14px 18px;font-size:13px;color:#bcd3df;min-width:250px;display:none}
+.info h2{font-size:15px;margin:0 0 8px;color:#f5f8ff}
+.info table{border-collapse:collapse}
+.info td{padding:2px 10px 2px 0}
+.info td:first-child{color:#80a9ba}
+.info .close{position:absolute;top:8px;right:10px;background:none;border:none;color:#80a9ba;font-size:16px;cursor:pointer}
+.credit{position:fixed;z-index:2;bottom:6px;right:12px;font-size:10px;color:#80a9babb;pointer-events:none}
+.fail{padding:120px 34px;color:#fff}
+</style>
+</head>
+<body>
+<div id="globe"></div>
+<div class="panel top" style="background:none;border:none;backdrop-filter:none">
+  <small>Proyecto NASA FIRMS</small>
+  <h1>La Tierra en observación</h1>
+  <p>Detecciones VIIRS de las últimas horas · gira, acércate y toca un punto</p>
+</div>
+<div class="panel status" id="status">
+  <div class="live"><span class="dot" id="dot"></span><span id="liveText">Conectando…</span></div>
+  <div class="row"><b id="count">—</b> detecciones · <span id="newCount">—</span></div>
+  <div class="row">Última detección: <b id="newest">—</b></div>
+  <div class="row">Actualizado: <span id="updated">—</span> · cada 60 s</div>
+  <div class="windows" id="windows">
+    <button data-h="6">6 h</button><button data-h="24" class="active">24 h</button><button data-h="48">48 h</button>
+  </div>
+</div>
+<div class="panel legend">
+  Potencia radiativa del fuego (FRP)
+  <div class="items">
+    <span><i style="background:#ffe36a"></i>bajo &lt; 5 MW</span>
+    <span><i style="background:#ff951f"></i>moderado &lt; 50</span>
+    <span><i style="background:#ff3b1f"></i>alto &lt; 500</span>
+    <span><i style="background:#ffffff"></i>extremo</span>
+  </div>
+  <div class="note">Cada punto es un píxel VIIRS de 375 m con anomalía térmica; no equivale a un incendio distinto. Los anillos marcan las detecciones que llegaron en la última actualización.</div>
+</div>
+<div class="panel info" id="info">
+  <button class="close" id="closeInfo" aria-label="Cerrar">×</button>
+  <h2 id="infoTitle">Detección</h2>
+  <table id="infoTable"></table>
+</div>
+<div class="credit">Datos: NASA FIRMS (NRT) vía MongoDB · Imágenes © Esri, Maxar, Earthstar Geographics</div>
+<script>
+const REFRESH_MS = 60000;
+const CLASSES = [
+  {key: 'bajo', max: 5, color: '#ffe36a', size: 2.2},
+  {key: 'moderado', max: 50, color: '#ff951f', size: 3.0},
+  {key: 'alto', max: 500, color: '#ff3b1f', size: 4.2},
+  {key: 'extremo', max: Infinity, color: '#ffffff', size: 6.0},
+];
+const $ = id => document.getElementById(id);
+const fmtTime = t => t ? new Date(t * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : '—';
+const frpClass = frp => frp == null ? CLASSES[0] : CLASSES.find(c => frp < c.max);
+
+if (typeof Globe === 'undefined') {
+  $('globe').innerHTML = '<p class="fail">No se pudo cargar la biblioteca del globo. Revisa la conexión a internet.</p>';
+} else {
+  const state = {hours: 24, lastIngested: null, firstLoad: true};
+  let points = [];
+
+  const globe = Globe()($('globe'))
+    .globeTileEngineUrl((x, y, l) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${l}/${y}/${x}`)
+    .globeTileEngineMaxLevel(17)
+    .backgroundImageUrl('https://unpkg.com/three-globe/example/img/night-sky.png')
+    .showAtmosphere(true).atmosphereColor('#5aafff').atmosphereAltitude(.15)
+    .particleLat(p => p.lat).particleLng(p => p.lon).particleAltitude(0.0015)
+    .particlesColor(set => set.color).particlesSize(set => set.size).particlesSizeAttenuation(false)
+    .ringLat(p => p.lat).ringLng(p => p.lon).ringAltitude(0.002)
+    .ringColor(() => t => `rgba(255,149,31,${1 - t})`).ringMaxRadius(1.6).ringPropagationSpeed(1.2).ringRepeatPeriod(1400)
+    .onGlobeClick(({lat, lng}) => pick(lat, lng))
+    .onParticleClick((set, event, coords) => coords && pick(coords.lat, coords.lng));
+
+  globe.width(innerWidth).height(innerHeight);
+  const controls = globe.controls();
+  // Vista inicial opcional en la URL: #lat,lng,altitud (por ejemplo #9,-1,0.25 para el Sahel).
+  const view = location.hash.slice(1).split(',').map(Number);
+  const fixedView = view.length === 3 && view.every(Number.isFinite);
+  controls.autoRotate = !fixedView; controls.autoRotateSpeed = .35;
+  globe.pointOfView(fixedView ? {lat: view[0], lng: view[1], altitude: view[2]} : {lat: 15, lng: -30, altitude: 2.1});
+  let timer;
+  controls.addEventListener('start', () => { clearTimeout(timer); controls.autoRotate = false; });
+  controls.addEventListener('end', () => { timer = setTimeout(() => { if ($('info').style.display !== 'block') controls.autoRotate = true; }, 4000); });
+  window.addEventListener('resize', () => globe.width(innerWidth).height(innerHeight));
+
+
+  function render(newOnes) {
+    const sets = CLASSES.map(c => Object.assign([], {color: c.color, size: c.size}));
+    for (const p of points) sets[CLASSES.indexOf(frpClass(p.frp))].push(p);
+    globe.particlesData(sets);
+    globe.ringsData(newOnes.slice(0, 300));
+  }
+
+  function pick(lat, lng) {
+    const altitude = globe.pointOfView().altitude;
+    const limit = Math.max(0.02, altitude * 1.5);  // degrees, smaller when zoomed in
+    let best = null, bestD = Infinity;
+    const cos = Math.cos(lat * Math.PI / 180);
+    for (const p of points) {
+      const dLat = p.lat - lat, dLng = ((p.lon - lng + 540) % 360 - 180) * cos;
+      const d = dLat * dLat + dLng * dLng;
+      if (d < bestD) { bestD = d; best = p; }
+    }
+    if (!best || Math.sqrt(bestD) > limit) { $('info').style.display = 'none'; return; }
+    const c = frpClass(best.frp);
+    $('infoTitle').textContent = `Detección · FRP ${c.key}`;
+    const rows = [
+      ['Adquisición', fmtTime(best.t)],
+      ['FRP', best.frp == null ? 'sin dato' : `${best.frp.toLocaleString('es-MX')} MW`],
+      ['Satélite', ({N: 'NOAA-20', N20: 'NOAA-20', N21: 'NOAA-21'})[best.sat] || best.sat || '—'],
+      ['Día / noche', best.dn === 'D' ? 'Día' : best.dn === 'N' ? 'Noche' : '—'],
+      ['Confianza', {l: 'baja', n: 'nominal', h: 'alta'}[best.conf] || best.conf || '—'],
+      ['Coordenadas', `${best.lat.toFixed(4)}, ${best.lon.toFixed(4)}`],
+      ['Ingerida', fmtTime(best.ing)],
+    ];
+    $('infoTable').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+    $('info').style.display = 'block';
+    controls.autoRotate = false;
+  }
+  $('closeInfo').addEventListener('click', () => { $('info').style.display = 'none'; });
+
+  async function refresh() {
+    try {
+      const response = await fetch(`/api/fires?hours=${state.hours}`, {cache: 'no-store'});
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      const idx = Object.fromEntries(data.columns.map((c, i) => [c, i]));
+      points = data.rows.map(r => ({lat: r[idx.lat], lon: r[idx.lon], frp: r[idx.frp], t: r[idx.t], ing: r[idx.ing], sat: r[idx.sat], dn: r[idx.dn], conf: r[idx.conf]}));
+      const newOnes = (state.firstLoad || state.lastIngested == null) ? [] : points.filter(p => p.ing && p.ing > state.lastIngested);
+      state.lastIngested = data.newest_ingested ?? state.lastIngested;
+      render(newOnes);
+      $('count').textContent = data.count.toLocaleString('es-MX');
+      $('newCount').textContent = state.firstLoad ? `últimas ${data.hours} h` : `+${newOnes.length.toLocaleString('es-MX')} nuevas`;
+      $('newest').textContent = fmtTime(data.newest_acq);
+      $('updated').textContent = new Date().toLocaleTimeString('es-MX');
+      $('liveText').textContent = 'En vivo';
+      $('dot').classList.remove('error');
+      state.firstLoad = false;
+    } catch (error) {
+      $('liveText').textContent = 'Sin conexión con la API · reintentando';
+      $('dot').classList.add('error');
+    }
+  }
+
+  $('windows').addEventListener('click', event => {
+    const h = Number(event.target.dataset.h);
+    if (!h || h === state.hours) return;
+    state.hours = h; state.firstLoad = true;
+    document.querySelectorAll('#windows button').forEach(b => b.classList.toggle('active', Number(b.dataset.h) === h));
+    refresh();
+  });
+
+  // Expuesto para demos desde la consola y para las pruebas automatizadas.
+  window.firmsGlobe = {globe, state, pick, refresh};
+
+  refresh();
+  setInterval(refresh, REFRESH_MS);
+}
+</script>
+</body>
+</html>
