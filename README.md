@@ -601,7 +601,7 @@ El análisis por lotes responde preguntas sobre el pasado; el globo muestra **lo
 flowchart LR
     F[FIRMS API] -->|ingest, cada 60 s| M[(MongoDB<br/>firms.events)]
     M -->|firms_spark · readConcern majority<br/>readPreference secondaryPreferred| A[viz/globe_server.py<br/>GET /api/fires?hours=24]
-    A -->|JSON gzip, caché 30 s| B[Navegador<br/>globe.gl + teselas Esri]
+    A -->|JSON gzip, caché 30 s| B[Navegador<br/>globe.gl + three.js<br/>teselas Esri]
     B -->|fetch cada 60 s| A
 ```
 
@@ -614,13 +614,18 @@ flowchart LR
 
 **Página** (`viz/static/index.html`, basada en la maqueta original del equipo):
 - **Teselas:** imagen satelital de Esri que gana detalle al acercarse, hasta nivel ciudad.
-- **Puntos:** partículas de tamaño constante en pantalla, coloreadas con la misma `frp_class` de la capa gold.
-- **Actualización:** cada 60 s, con anillos animados sobre las detecciones que llegaron desde la actualización anterior.
-- **Ventanas:** 6, 24 y 48 h.
-- **Clic en un punto:** muestra su ficha (hora, FRP, satélite, día o noche, confianza, hora de ingesta).
+- **Fuegos con brillo propio:** cada detección es un punto incandescente dibujado con un sombreador WebGL (núcleo blanco y halo del color de su `frp_class`, la misma de la capa gold). Los de FRP alto parpadean levemente y los más recientes brillan más.
+- **Día y noche reales:** la sombra se calcula con la posición del Sol (fórmulas de la NOAA) y el lado nocturno muestra las luces de las ciudades (NASA Black Marble).
+- **Línea de tiempo:** histograma de detecciones por hora. Se puede arrastrar para viajar en el tiempo o pulsar ▶ para ver la ventana completa en 16 s; la sombra de la noche se mueve con el cursor.
+- **Zonas más activas:** las 6 celdas de 2° con más detecciones, con su país (Natural Earth). Un clic vuela hasta ahí y abre el fuego más intenso.
+- **Actualización:** cada 60 s. Las detecciones que llegaron desde la actualización anterior aparecen con anillos y con un aviso que lleva a la más intensa.
+- **Ficha al hacer clic:** país, hace cuánto, FRP sobre una escala logarítmica, hora solar local, satélite, confianza, hora de ingesta, copiar coordenadas y enlace al mapa de FIRMS.
+- **Controles:** ventanas de 6, 24 y 48 h; regiones predefinidas; fronteras, día/noche y giro activables. Atajos: `Espacio` giro, `P` reproducir, `R` vista inicial, `Esc` cerrar.
 - **Vista inicial por URL:** `http://127.0.0.1:8090/#9,-1,0.15` abre directamente sobre el Sahel.
 
-![Zoom sobre Ghana con la ficha de una detección](assets/charts/globo_zoom_detalle.png)
+![Zoom sobre República Centroafricana con la ficha de una detección](assets/charts/globo_zoom_detalle.png)
+
+![Repetición a las 00:27 UTC: África de noche con luces de ciudades y fuegos](assets/charts/globo_repeticion_noche.png)
 
 ```bash
 docker compose --profile ingest --profile globe up -d ingest globe
@@ -630,12 +635,12 @@ docker compose --profile ingest --profile globe up -d ingest globe
 Se probó así:
 - Pruebas unitarias del servidor (`tests/test_globe_server.py`).
 - Chrome sin pantalla con Playwright:
-  - carga en vivo;
-  - zoom con teselas;
-  - clic que abre la ficha;
-  - cambio de ventana de 24 h (112,342) a 6 h (9,348);
-  - anillos para las detecciones nuevas;
-  - sin errores de JavaScript.
+  - carga en vivo y vista global;
+  - zoom con teselas y clic desde «Zonas más activas» que abre la ficha;
+  - luces nocturnas alineadas con las costas de Japón y Corea;
+  - reproducción completa con `P` (pasa a «Repetición» y vuelve a «En vivo» al terminar);
+  - cambio de ventana de 24 h (72,026) a 6 h (16,108);
+  - sin errores de JavaScript ni advertencias de three.js.
 
 ### Conclusiones
 
