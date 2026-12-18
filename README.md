@@ -11,7 +11,7 @@ Proyecto final de **Bases de Datos No Relacionales (COM-22102, Otoño 2026, ITAM
 | Job Alcántara | [@JobAlcantara](https://github.com/JobAlcantara) |
 | Gerardo Villanueva | [@geraVillV](https://github.com/geraVillV) |
 | Jorge Ruvalcaba | [@GeorgeRuv](https://github.com/GeorgeRuv) |
-| Angel Castañeda | — |
+| Angel Castañeda | [@castaneda-a](https://github.com/castaneda-a) |
 
 Repositorio de la organización [`proyecto-final-nrdb-o2026`](https://github.com/proyecto-final-nrdb-o2026/proyecto_final).
 
