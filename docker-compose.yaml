@@ -352,6 +352,31 @@ services:
     networks:
       - project-net
 
+  globe:
+    profiles: ["globe"]
+    image: firms-globe:1
+    build:
+      context: .
+      dockerfile: docker/globe/Dockerfile
+    # Globo de incendios en tiempo real: lee firms.events con la cuenta de solo
+    # lectura, preferentemente de un secundario, y se actualiza cada 60 s.
+    restart: unless-stopped
+    environment:
+      GLOBE_BIND: 0.0.0.0
+      GLOBE_PORT: "8090"
+      MONGO_HOST: mongo-router
+      MONGO_PORT: "27017"
+      MONGO_DATABASE: ${MONGO_DATABASE:-firms}
+      MONGO_COLLECTION: ${MONGO_COLLECTION:-events}
+      MONGO_SPARK_PASSWORD: ${MONGO_SPARK_PASSWORD:?Ejecuta scripts/prepare-env.ps1 o scripts/prepare-env.sh}
+    ports:
+      - "127.0.0.1:${GLOBE_PORT:-8090}:8090"
+    depends_on:
+      mongo-add-shards:
+        condition: service_completed_successfully
+    networks:
+      - project-net
+
   spark-gold:
     profiles: ["etl"]
     image: firms-spark-job:4.1.4

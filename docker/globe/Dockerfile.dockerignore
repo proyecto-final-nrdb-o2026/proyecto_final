@@ -1,0 +1,8 @@
+**
+!pyproject.toml
+!uv.lock
+!README.md
+!viz/
+!viz/globe_server.py
+!viz/static/
+!viz/static/index.html
