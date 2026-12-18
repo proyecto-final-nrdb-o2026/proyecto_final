@@ -3,190 +3,752 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%23ff9a1f%22/%3E%3C/svg%3E">
 <title>Globo FIRMS | Incendios en tiempo real</title>
-<script src="https://unpkg.com/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
+<script type="importmap">{"imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.min.js",
+  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.webgpu.min.js",
+  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.tsl.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/",
+  "three/": "https://cdn.jsdelivr.net/npm/three@0.185.0/"
+}}</script>
 <style>
+:root{
+  --glass:#08131dcc; --line:#ffffff1c; --ink:#f4f7fb; --ink-2:#c2d2dc; --ink-3:#7f9cab;
+  --accent:#ff9a1f; --c-bajo:#ffd84a; --c-moderado:#ff9a1f; --c-alto:#ff4a1c; --c-extremo:#ff2b8a;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#030914;color:#f5f8ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+html,body{height:100%}
+body{margin:0;background:#02060d;color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
 #globe{position:fixed;inset:0}
-.panel{position:fixed;z-index:2;background:#071521d9;border:1px solid #ffffff20;border-radius:10px;backdrop-filter:blur(6px)}
-.top{top:28px;left:34px;pointer-events:none}
-.top small{color:#80a9ba;letter-spacing:.18em;text-transform:uppercase;font-size:11px}
-.top{text-shadow:0 1px 3px #000,0 0 12px #000c}
-.top h1{font-size:24px;margin:8px 0}
-.top p{font-size:13px;color:#b6c9d4;margin:0}
-.status{top:28px;right:28px;padding:12px 16px;font-size:12px;color:#bcd3df;min-width:250px}
-.live{display:flex;align-items:center;gap:8px;font-weight:600;color:#f5f8ff;font-size:13px}
+#globe canvas{outline:none}
+.vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse 120% 100% at 50% 50%,transparent 55%,#000a 100%),linear-gradient(180deg,#0007,transparent 22%,transparent 80%,#0006)}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 10px 30px #0006}
+.ui{position:fixed;z-index:3;transition:opacity .5s ease}
+body.loading .ui{opacity:0;pointer-events:none}
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-3)}
+.muted{color:var(--ink-3)}
+.num{font-variant-numeric:tabular-nums}
+
+/* Columna izquierda */
+.left{top:24px;left:24px;width:300px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 140px)}
+.brand{padding:2px 2px 0;text-shadow:0 1px 3px #000,0 0 14px #000}
+.brand h1{font-size:30px;line-height:1.1;margin:6px 0 4px;font-weight:700;letter-spacing:-.01em}
+.brand h1 span{text-shadow:none;filter:drop-shadow(0 1px 6px #000c);background:linear-gradient(90deg,#ffd84a,#ff7a1f 55%,#ff2b8a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{margin:0;font-size:13px;color:var(--ink-2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:#0b1a26cc;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--ink-2);cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.chip:hover{border-color:#ffffff44;color:var(--ink)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#1b0d00;font-weight:600}
+.hot{padding:14px 14px 8px;overflow:auto}
+.hot h2,.legend h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px;font-weight:600}
+.hot ol{list-style:none;margin:0;padding:0}
+.hot li{display:grid;grid-template-columns:18px 1fr auto;gap:2px 8px;align-items:center;padding:7px 6px;border-radius:8px;cursor:pointer;transition:background .15s}
+.hot li:hover{background:#ffffff0d}
+.hot .rank{color:var(--ink-3);font-size:12px}
+.hot .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hot .cnt{font-size:12px;color:var(--ink-2)}
+.hot .bar{grid-column:2/4;height:3px;border-radius:2px;background:#ffffff12;overflow:hidden}
+.hot .bar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#ffd84a,#ff4a1c)}
+.legend{padding:12px 14px}
+.legend .items{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:12px;color:var(--ink-2)}
+.legend .items span{display:flex;align-items:center;gap:8px}
+.legend i{width:10px;height:10px;border-radius:50%;flex:none}
+.legend .note{margin-top:8px;font-size:11px;color:var(--ink-3)}
+
+/* Estado (derecha) */
+.status{top:24px;right:24px;width:290px;padding:14px 16px}
+.live{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#9ff0c4}
+.live.err{color:#ff8a80}
 .dot{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 #3ddc84aa;animation:pulse 2s infinite}
-.dot.error{background:#ff5a4f;animation:none}
-@keyframes pulse{0%{box-shadow:0 0 0 0 #3ddc8499}70%{box-shadow:0 0 0 8px #3ddc8400}100%{box-shadow:0 0 0 0 #3ddc8400}}
-.status .row{margin-top:6px}
-.status b{color:#f5f8ff}
-.windows{display:flex;gap:6px;margin-top:10px}
-.windows button{flex:1;background:#102431;color:#bcd3df;border:1px solid #ffffff24;border-radius:6px;padding:5px 0;font:inherit;cursor:pointer}
-.windows button.active{background:#ff951f;color:#1a0d00;border-color:#ff951f;font-weight:700}
-.legend{bottom:28px;left:34px;padding:14px 18px;font-size:13px;color:#b6c9d4;pointer-events:none}
-.legend .items{display:flex;gap:14px;margin:8px 0 10px}
-.legend .items span{display:flex;align-items:center;gap:6px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:50%}
-.legend .note{font-size:11px;color:#80a9ba;max-width:420px}
-.info{bottom:28px;right:28px;padding:14px 18px;font-size:13px;color:#bcd3df;min-width:250px;display:none}
-.info h2{font-size:15px;margin:0 0 8px;color:#f5f8ff}
-.info table{border-collapse:collapse}
-.info td{padding:2px 10px 2px 0}
-.info td:first-child{color:#80a9ba}
-.info .close{position:absolute;top:8px;right:10px;background:none;border:none;color:#80a9ba;font-size:16px;cursor:pointer}
-.credit{position:fixed;z-index:2;bottom:6px;right:12px;font-size:10px;color:#80a9babb;pointer-events:none}
-.fail{padding:120px 34px;color:#fff}
+.live.err .dot{background:#ff5a4f;animation:none}
+.live.replay{color:#ffd28a}.live.replay .dot{background:var(--accent);animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #3ddc8499}70%{box-shadow:0 0 0 9px #3ddc8400}100%{box-shadow:0 0 0 0 #3ddc8400}}
+.big{font-size:38px;font-weight:700;letter-spacing:-.02em;margin:6px 0 0;line-height:1}
+.sub{font-size:12px;color:var(--ink-3);margin-top:2px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:12px;font-size:12px}
+.kv dt{color:var(--ink-3)}.kv dd{margin:0;text-align:right;color:var(--ink-2)}
+.kv .new{color:#ffd28a;font-weight:600}
+.seg{display:flex;background:#ffffff0a;border:1px solid var(--line);border-radius:9px;padding:3px;margin-top:12px}
+.seg button{flex:1;border:0;background:none;border-radius:6px;padding:5px 0;color:var(--ink-2);cursor:pointer;font-size:12px}
+.seg button.on{background:var(--accent);color:#1b0d00;font-weight:700}
+.toggles{display:flex;gap:6px;margin-top:10px}
+.toggles button{flex:1;font-size:11px;padding:5px 0;border-radius:7px;border:1px solid var(--line);background:none;color:var(--ink-3);cursor:pointer}
+.toggles button[aria-pressed="true"]{color:var(--ink);border-color:#ffffff40;background:#ffffff10}
+
+/* Ficha */
+.info{top:330px;right:24px;width:290px;padding:16px;transform:translateX(330px);opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.info.open{transform:none;opacity:1}
+.info .x{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;border:0;background:#ffffff10;color:var(--ink-2);cursor:pointer;font-size:15px;line-height:1}
+.info .x:hover{background:#ffffff22}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:#ffffff12}
+.badge i{width:8px;height:8px;border-radius:50%}
+.info h2{font-size:18px;margin:10px 0 2px;line-height:1.2}
+.info .when{font-size:12px;color:var(--ink-3)}
+.gauge{margin:14px 0 4px}
+.gauge .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3)}
+.gauge .lbl b{color:var(--ink);font-size:16px}
+.gauge .track{height:6px;border-radius:3px;margin-top:6px;background:linear-gradient(90deg,#ffd84a,#ff9a1f 33%,#ff4a1c 66%,#ff2b8a);position:relative;opacity:.9}
+.gauge .mark{position:absolute;top:-4px;width:3px;height:14px;border-radius:2px;background:#fff;box-shadow:0 0 6px #fff;transform:translateX(-50%)}
+.gauge .ticks{display:flex;justify-content:space-between;font-size:10px;color:var(--ink-3);margin-top:3px}
+.info .kv{margin-top:10px}
+.actions{display:flex;gap:8px;margin-top:14px}
+.actions a,.actions button{flex:1;text-align:center;text-decoration:none;font-size:12px;padding:7px 0;border-radius:8px;border:1px solid var(--line);background:#ffffff0a;color:var(--ink-2);cursor:pointer}
+.actions a:hover,.actions button:hover{background:#ffffff18;color:var(--ink)}
+
+/* Línea de tiempo */
+.timeline{left:50%;bottom:22px;transform:translateX(-50%);width:min(720px,calc(100vw - 700px));min-width:420px;padding:10px 14px 10px 10px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+.play{grid-row:1/3;width:40px;height:40px;border-radius:50%;border:0;background:var(--accent);color:#1b0d00;cursor:pointer;display:grid;place-items:center;box-shadow:0 0 18px #ff9a1f55}
+.play svg{width:16px;height:16px}
+.tl-head{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3)}
+.tl-head b{color:var(--ink)}
+.tl-head button{border:0;background:none;color:#9ff0c4;cursor:pointer;font-size:12px;padding:0}
+.tl-head button[hidden]{display:none}
+#hist{width:100%;height:44px;display:block;cursor:ew-resize;touch-action:none}
+.tl-axis{grid-column:2;display:flex;justify-content:space-between;font-size:10px;color:var(--ink-3);margin-top:-2px}
+
+/* Otros */
+.toast{top:24px;left:50%;transform:translate(-50%,-90px);padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:13px;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.toast.show{transform:translate(-50%,0)}
+.toast b{color:#ffd28a}
+.toast button{border:0;border-radius:7px;background:var(--accent);color:#1b0d00;font-weight:700;padding:5px 10px;cursor:pointer;font-size:12px}
+.credit{position:fixed;z-index:3;bottom:6px;right:12px;font-size:10px;color:#7f9cabaa;pointer-events:none}
+.keys{position:fixed;z-index:3;bottom:22px;right:24px;font-size:11px;color:var(--ink-3);text-align:right;line-height:1.7}
+.keys kbd{font:inherit;font-size:10px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--ink-2);background:#ffffff08}
+.reticle{width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 12px #fff8,inset 0 0 8px #fff5;animation:ret 1.6s ease-in-out infinite;pointer-events:none}
+@keyframes ret{50%{transform:scale(.72);opacity:.7}}
+.loader{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:radial-gradient(circle at 50% 50%,#0c1c2b,#02060d 70%);transition:opacity .8s ease}
+body:not(.loading) .loader{opacity:0;pointer-events:none}
+.loader .box{text-align:center}
+.spin{width:54px;height:54px;margin:0 auto 18px;border-radius:50%;border:2px solid #ffffff14;border-top-color:var(--accent);animation:spin 1s linear infinite;box-shadow:0 0 30px #ff9a1f33}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader p{margin:4px 0;color:var(--ink-2)}
+.loader small{color:var(--ink-3)}
+@media (max-width:1100px){
+  .left{width:250px}.hot{display:none}
+  .timeline{width:calc(100vw - 48px);min-width:0;bottom:16px}
+  .keys{display:none}
+  .info{top:auto;bottom:120px}
+}
 </style>
 </head>
-<body>
+<body class="loading">
 <div id="globe"></div>
-<div class="panel top" style="background:none;border:none;backdrop-filter:none">
-  <small>Proyecto NASA FIRMS</small>
-  <h1>La Tierra en observación</h1>
-  <p>Detecciones VIIRS de las últimas horas · gira, acércate y toca un punto</p>
-</div>
-<div class="panel status" id="status">
-  <div class="live"><span class="dot" id="dot"></span><span id="liveText">Conectando…</span></div>
-  <div class="row"><b id="count">—</b> detecciones · <span id="newCount">—</span></div>
-  <div class="row">Última detección: <b id="newest">—</b></div>
-  <div class="row">Actualizado: <span id="updated">—</span> · cada 60 s</div>
-  <div class="windows" id="windows">
-    <button data-h="6">6 h</button><button data-h="24" class="active">24 h</button><button data-h="48">48 h</button>
+<div class="vignette"></div>
+
+<div class="loader" id="loader"><div class="box">
+  <div class="spin"></div>
+  <p id="loaderText">Cargando detecciones desde MongoDB…</p>
+  <small>NASA FIRMS · VIIRS NOAA-20 / NOAA-21</small>
+</div></div>
+
+<aside class="ui left">
+  <div class="brand">
+    <div class="eyebrow">Proyecto NASA FIRMS · en vivo</div>
+    <h1>La Tierra <span>en llamas</span></h1>
+    <p>Anomalías térmicas VIIRS · gira, acércate y toca un punto</p>
   </div>
-</div>
-<div class="panel legend">
-  Potencia radiativa del fuego (FRP)
-  <div class="items">
-    <span><i style="background:#ffe36a"></i>bajo &lt; 5 MW</span>
-    <span><i style="background:#ff951f"></i>moderado &lt; 50</span>
-    <span><i style="background:#ff3b1f"></i>alto &lt; 500</span>
-    <span><i style="background:#ffffff"></i>extremo</span>
+  <div class="chips" id="regions"></div>
+  <section class="card hot">
+    <h2>Zonas más activas</h2>
+    <ol id="hotList"></ol>
+  </section>
+  <section class="card legend">
+    <h2>Potencia radiativa (FRP)</h2>
+    <div class="items">
+      <span><i style="background:var(--c-bajo);box-shadow:0 0 8px var(--c-bajo)"></i>bajo · &lt; 5 MW</span>
+      <span><i style="background:var(--c-moderado);box-shadow:0 0 8px var(--c-moderado)"></i>moderado · &lt; 50</span>
+      <span><i style="background:var(--c-alto);box-shadow:0 0 8px var(--c-alto)"></i>alto · &lt; 500</span>
+      <span><i style="background:var(--c-extremo);box-shadow:0 0 8px var(--c-extremo)"></i>extremo · ≥ 500</span>
+    </div>
+    <div class="note">Cada punto es un píxel VIIRS de 375 m con calor anómalo, no un incendio distinto. Los más recientes brillan más.</div>
+  </section>
+</aside>
+
+<section class="ui card status">
+  <div class="live" id="live"><span class="dot"></span><span id="liveText">Conectando…</span></div>
+  <div class="big num" id="count">—</div>
+  <div class="sub" id="countSub">detecciones</div>
+  <dl class="kv">
+    <dt>Nuevas</dt><dd class="num" id="newCount">—</dd>
+    <dt>Última detección</dt><dd class="num" id="newest">—</dd>
+    <dt>Actualizado</dt><dd class="num" id="updated">—</dd>
+  </dl>
+  <div class="seg" id="windows" role="group" aria-label="Ventana de tiempo">
+    <button data-h="6">6 h</button><button data-h="24" class="on">24 h</button><button data-h="48">48 h</button>
   </div>
-  <div class="note">Cada punto es un píxel VIIRS de 375 m con anomalía térmica; no equivale a un incendio distinto. Los anillos marcan las detecciones que llegaron en la última actualización.</div>
-</div>
-<div class="panel info" id="info">
-  <button class="close" id="closeInfo" aria-label="Cerrar">×</button>
-  <h2 id="infoTitle">Detección</h2>
-  <table id="infoTable"></table>
-</div>
-<div class="credit">Datos: NASA FIRMS (NRT) vía MongoDB · Imágenes © Esri, Maxar, Earthstar Geographics</div>
+  <div class="toggles">
+    <button id="tNight" aria-pressed="true" title="Sombra de la noche y luces de ciudades">Día / noche</button>
+    <button id="tBorders" aria-pressed="true" title="Fronteras de países">Fronteras</button>
+    <button id="tRotate" aria-pressed="true" title="Rotación automática (barra espaciadora)">Giro</button>
+  </div>
+</section>
+
+<section class="ui card info" id="info" aria-live="polite">
+  <button class="x" id="closeInfo" aria-label="Cerrar">×</button>
+  <span class="badge" id="infoBadge"><i></i><span></span></span>
+  <h2 id="infoPlace">—</h2>
+  <div class="when" id="infoWhen">—</div>
+  <div class="gauge">
+    <div class="lbl"><span>Potencia radiativa</span><b class="num" id="infoFrp">—</b></div>
+    <div class="track"><div class="mark" id="infoMark"></div></div>
+    <div class="ticks"><span>1</span><span>10</span><span>100</span><span>1 000 MW</span></div>
+  </div>
+  <dl class="kv" id="infoKv"></dl>
+  <div class="actions">
+    <button id="copyCoords">Copiar coordenadas</button>
+    <a id="firmsLink" target="_blank" rel="noopener">Abrir en FIRMS ↗</a>
+  </div>
+</section>
+
+<section class="ui card timeline" id="timeline">
+  <button class="play" id="play" aria-label="Reproducir la ventana"><svg viewBox="0 0 16 16" id="playIcon"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></button>
+  <div class="tl-head"><span>Mostrando hasta <b class="num" id="cursorLabel">—</b></span><button id="goLive" hidden>● Volver a en vivo</button></div>
+  <canvas id="hist" aria-label="Detecciones por hora; arrastra para viajar en el tiempo"></canvas>
+  <div class="tl-axis num" id="axis"></div>
+</section>
+
+<div class="ui card toast" id="toast"><span id="toastText"></span><button id="toastGo">Ver</button></div>
+<div class="ui keys"><kbd>Espacio</kbd> giro · <kbd>P</kbd> reproducir · <kbd>R</kbd> vista inicial · <kbd>Esc</kbd> cerrar</div>
+<div class="credit">Datos: NASA FIRMS (NRT) vía MongoDB · Imágenes © Esri, Maxar, Earthstar Geographics · Luces nocturnas: NASA Black Marble</div>
+
 <script>
+// Si los módulos no cargan (sin internet), avisa en lugar de quedarse girando.
+setTimeout(() => {
+  if (!window.firmsGlobe) document.getElementById('loaderText').textContent = 'No se pudo cargar el globo. Revisa la conexión a internet y recarga.';
+}, 20000);
+</script>
+<script type="module">
+import * as THREE from 'three';
+import Globe from 'https://esm.sh/globe.gl@2.46.2?external=three';
+
 const REFRESH_MS = 60000;
 const CLASSES = [
-  {key: 'bajo', max: 5, color: '#ffe36a', size: 2.2},
-  {key: 'moderado', max: 50, color: '#ff951f', size: 3.0},
-  {key: 'alto', max: 500, color: '#ff3b1f', size: 4.2},
-  {key: 'extremo', max: Infinity, color: '#ffffff', size: 6.0},
+  {key: 'bajo', max: 5, color: '#ffd84a', size: 4.5},
+  {key: 'moderado', max: 50, color: '#ff9a1f', size: 6.5},
+  {key: 'alto', max: 500, color: '#ff4a1c', size: 10},
+  {key: 'extremo', max: Infinity, color: '#ff2b8a', size: 15},
+];
+const REGIONS = [
+  {name: 'Mundo', lat: 15, lng: -30, alt: 2.1},
+  {name: 'Norteamérica', lat: 45, lng: -100, alt: 0.95},
+  {name: 'Sudamérica', lat: -12, lng: -58, alt: 0.95},
+  {name: 'África', lat: 2, lng: 20, alt: 0.95},
+  {name: 'Sudeste asiático', lat: 14, lng: 102, alt: 0.75},
+  {name: 'Australia', lat: -24, lng: 134, alt: 0.85},
 ];
 const $ = id => document.getElementById(id);
-const fmtTime = t => t ? new Date(t * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : '—';
+const nf = new Intl.NumberFormat('es-MX');
+const regionNames = new Intl.DisplayNames(['es'], {type: 'region'});
 const frpClass = frp => frp == null ? CLASSES[0] : CLASSES.find(c => frp < c.max);
+const fmtUtc = t => t ? new Date(t * 1000).toLocaleString('es-MX', {timeZone: 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false}) + ' UTC' : '—';
+const fmtAgo = t => {
+  if (!t) return '—';
+  const m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60));
+  if (m < 1) return 'hace instantes';
+  if (m < 60) return `hace ${m} min`;
+  const h = Math.floor(m / 60);
+  return h < 48 ? `hace ${h} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim() : `hace ${Math.round(h / 24)} días`;
+};
+const fmtLat = (lat, lng) => `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(2)}° ${lng >= 0 ? 'E' : 'O'}`;
 
-if (typeof Globe === 'undefined') {
-  $('globe').innerHTML = '<p class="fail">No se pudo cargar la biblioteca del globo. Revisa la conexión a internet.</p>';
-} else {
-  const state = {hours: 24, lastIngested: null, firstLoad: true};
-  let points = [];
+// ---------------------------------------------------------------- estado
+const state = {
+  hours: 24, lastIngested: null, firstLoad: true,
+  points: [], times: [], base: 0, start: 0, end: 0,
+  cursor: null, playing: false, selected: null,
+  night: true, borders: true, rotate: true,
+};
 
-  const globe = Globe()($('globe'))
-    .globeTileEngineUrl((x, y, l) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${l}/${y}/${x}`)
-    .globeTileEngineMaxLevel(17)
-    .backgroundImageUrl('https://unpkg.com/three-globe/example/img/night-sky.png')
-    .showAtmosphere(true).atmosphereColor('#5aafff').atmosphereAltitude(.15)
-    .particleLat(p => p.lat).particleLng(p => p.lon).particleAltitude(0.0015)
-    .particlesColor(set => set.color).particlesSize(set => set.size).particlesSizeAttenuation(false)
-    .ringLat(p => p.lat).ringLng(p => p.lon).ringAltitude(0.002)
-    .ringColor(() => t => `rgba(255,149,31,${1 - t})`).ringMaxRadius(1.6).ringPropagationSpeed(1.2).ringRepeatPeriod(1400)
-    .onGlobeClick(({lat, lng}) => pick(lat, lng))
-    .onParticleClick((set, event, coords) => coords && pick(coords.lat, coords.lng));
+// ---------------------------------------------------------------- globo
+const globe = Globe({rendererConfig: {antialias: true, logarithmicDepthBuffer: false}})($('globe'))
+  .globeTileEngineUrl((x, y, l) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${l}/${y}/${x}`)
+  .globeTileEngineMaxLevel(17)
+  .backgroundImageUrl('https://unpkg.com/three-globe@2.45.7/example/img/night-sky.png')
+  .showAtmosphere(true).atmosphereColor('#6cb8ff').atmosphereAltitude(.18)
+  .pathPoints(r => r).pathPointLat(c => c[1]).pathPointLng(c => c[0]).pathPointAlt(0.0012)
+  .pathColor(() => 'rgba(255,255,255,0.3)').pathStroke(null).pathTransitionDuration(0)
+  .ringLat(p => p.lat).ringLng(p => p.lon).ringAltitude(0.003)
+  .ringColor(p => p.selected ? (t => `rgba(255,255,255,${1 - t})`) : (t => `rgba(255,190,90,${1 - t})`))
+  .ringMaxRadius(p => p.selected ? 0.9 : 1.8).ringPropagationSpeed(1.1).ringRepeatPeriod(p => p.selected ? 900 : 1500)
+  .htmlLat(p => p.lat).htmlLng(p => p.lon).htmlAltitude(0.003)
+  .htmlElement(() => Object.assign(document.createElement('div'), {className: 'reticle'}))
+  .onGlobeClick(({lat, lng}) => pick(lat, lng));
 
-  globe.width(innerWidth).height(innerHeight);
-  const controls = globe.controls();
-  // Vista inicial opcional en la URL: #lat,lng,altitud (por ejemplo #9,-1,0.25 para el Sahel).
-  const view = location.hash.slice(1).split(',').map(Number);
-  const fixedView = view.length === 3 && view.every(Number.isFinite);
-  controls.autoRotate = !fixedView; controls.autoRotateSpeed = .35;
-  globe.pointOfView(fixedView ? {lat: view[0], lng: view[1], altitude: view[2]} : {lat: 15, lng: -30, altitude: 2.1});
-  let timer;
-  controls.addEventListener('start', () => { clearTimeout(timer); controls.autoRotate = false; });
-  controls.addEventListener('end', () => { timer = setTimeout(() => { if ($('info').style.display !== 'block') controls.autoRotate = true; }, 4000); });
-  window.addEventListener('resize', () => globe.width(innerWidth).height(innerHeight));
+globe.width(innerWidth).height(innerHeight);
+addEventListener('resize', () => { globe.width(innerWidth).height(innerHeight); drawHist(); });
+const R = globe.getGlobeRadius();
+const scene = globe.scene();
+const controls = globe.controls();
+controls.autoRotateSpeed = 0.3;
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
 
+const view = location.hash.slice(1).split(',').map(Number);
+const fixedView = view.length === 3 && view.every(Number.isFinite);
+if (fixedView) state.rotate = false;
+globe.pointOfView(fixedView ? {lat: view[0], lng: view[1], altitude: view[2]} : {lat: REGIONS[0].lat, lng: REGIONS[0].lng, altitude: REGIONS[0].alt});
+let idleTimer;
+controls.addEventListener('start', () => { clearTimeout(idleTimer); controls.autoRotate = false; });
+controls.addEventListener('end', () => {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { controls.autoRotate = state.rotate && !state.selected; }, 8000);
+});
 
-  function render(newOnes) {
-    const sets = CLASSES.map(c => Object.assign([], {color: c.color, size: c.size}));
-    for (const p of points) sets[CLASSES.indexOf(frpClass(p.frp))].push(p);
-    globe.particlesData(sets);
-    globe.ringsData(newOnes.slice(0, 300));
-  }
-
-  function pick(lat, lng) {
-    const altitude = globe.pointOfView().altitude;
-    const limit = Math.max(0.02, altitude * 1.5);  // degrees, smaller when zoomed in
-    let best = null, bestD = Infinity;
-    const cos = Math.cos(lat * Math.PI / 180);
-    for (const p of points) {
-      const dLat = p.lat - lat, dLng = ((p.lon - lng + 540) % 360 - 180) * cos;
-      const d = dLat * dLat + dLng * dLng;
-      if (d < bestD) { bestD = d; best = p; }
-    }
-    if (!best || Math.sqrt(bestD) > limit) { $('info').style.display = 'none'; return; }
-    const c = frpClass(best.frp);
-    $('infoTitle').textContent = `Detección · FRP ${c.key}`;
-    const rows = [
-      ['Adquisición', fmtTime(best.t)],
-      ['FRP', best.frp == null ? 'sin dato' : `${best.frp.toLocaleString('es-MX')} MW`],
-      ['Satélite', ({N: 'NOAA-20', N20: 'NOAA-20', N21: 'NOAA-21'})[best.sat] || best.sat || '—'],
-      ['Día / noche', best.dn === 'D' ? 'Día' : best.dn === 'N' ? 'Noche' : '—'],
-      ['Confianza', {l: 'baja', n: 'nominal', h: 'alta'}[best.conf] || best.conf || '—'],
-      ['Coordenadas', `${best.lat.toFixed(4)}, ${best.lon.toFixed(4)}`],
-      ['Ingerida', fmtTime(best.ing)],
-    ];
-    $('infoTable').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
-    $('info').style.display = 'block';
-    controls.autoRotate = false;
-  }
-  $('closeInfo').addEventListener('click', () => { $('info').style.display = 'none'; });
-
-  async function refresh() {
-    try {
-      const response = await fetch(`/api/fires?hours=${state.hours}`, {cache: 'no-store'});
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-      const idx = Object.fromEntries(data.columns.map((c, i) => [c, i]));
-      points = data.rows.map(r => ({lat: r[idx.lat], lon: r[idx.lon], frp: r[idx.frp], t: r[idx.t], ing: r[idx.ing], sat: r[idx.sat], dn: r[idx.dn], conf: r[idx.conf]}));
-      const newOnes = (state.firstLoad || state.lastIngested == null) ? [] : points.filter(p => p.ing && p.ing > state.lastIngested);
-      state.lastIngested = data.newest_ingested ?? state.lastIngested;
-      render(newOnes);
-      $('count').textContent = data.count.toLocaleString('es-MX');
-      $('newCount').textContent = state.firstLoad ? `últimas ${data.hours} h` : `+${newOnes.length.toLocaleString('es-MX')} nuevas`;
-      $('newest').textContent = fmtTime(data.newest_acq);
-      $('updated').textContent = new Date().toLocaleTimeString('es-MX');
-      $('liveText').textContent = 'En vivo';
-      $('dot').classList.remove('error');
-      state.firstLoad = false;
-    } catch (error) {
-      $('liveText').textContent = 'Sin conexión con la API · reintentando';
-      $('dot').classList.add('error');
-    }
-  }
-
-  $('windows').addEventListener('click', event => {
-    const h = Number(event.target.dataset.h);
-    if (!h || h === state.hours) return;
-    state.hours = h; state.firstLoad = true;
-    document.querySelectorAll('#windows button').forEach(b => b.classList.toggle('active', Number(b.dataset.h) === h));
-    refresh();
-  });
-
-  // Expuesto para demos desde la consola y para las pruebas automatizadas.
-  window.firmsGlobe = {globe, state, pick, refresh};
-
-  refresh();
-  setInterval(refresh, REFRESH_MS);
+// ---------------------------------------------------------------- sol, noche y luces de ciudades
+function subsolarPoint(date = new Date()) {
+  // Fórmulas de la NOAA (precisión de minutos de arco, suficiente para la sombra).
+  const start = Date.UTC(date.getUTCFullYear(), 0, 1);
+  const hours = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
+  const g = 2 * Math.PI / 365 * ((date - start) / 864e5 + (hours - 12) / 24);
+  const eqTime = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  let lng = -15 * (hours - 12 + eqTime / 60);
+  lng = ((lng + 540) % 360) - 180;
+  return {lat: decl * 180 / Math.PI, lng};
 }
+const toVec = (lat, lng, alt = 0) => { const c = globe.getCoords(lat, lng, alt); return new THREE.Vector3(c.x, c.y, c.z); };
+// Calibra la conversión vector -> lat/lng del sombreador con la propia proyección del globo.
+const east = toVec(0, 90).normalize(), north = toVec(90, 0).normalize(), front = toVec(0, 0).normalize();
+
+const lightsTex = new THREE.TextureLoader().load('https://unpkg.com/three-globe@2.45.7/example/img/earth-night.jpg');
+lightsTex.anisotropy = 4;
+const nightMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: {
+    uSun: {value: new THREE.Vector3(1, 0, 0)}, uStrength: {value: 1}, uLights: {value: lightsTex},
+    uEast: {value: east}, uNorth: {value: north}, uFront: {value: front},
+  },
+  vertexShader: `varying vec3 vN; void main(){ vN = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform vec3 uSun, uEast, uNorth, uFront; uniform float uStrength; uniform sampler2D uLights;
+    varying vec3 vN;
+    const float PI = 3.141592653589793;
+    void main(){
+      vec3 n = normalize(vN);
+      float d = dot(n, uSun);
+      float night = smoothstep(0.06, -0.16, d);
+      float lat = asin(clamp(dot(n, uNorth), -1.0, 1.0));
+      float lng = atan(dot(n, uEast), dot(n, uFront));
+      vec3 lights = texture2D(uLights, vec2((lng + PI) / (2.0 * PI), (lat + PI / 2.0) / PI)).rgb;
+      lights = pow(lights, vec3(1.4)) * vec3(1.0, 0.84, 0.6) * 2.6;
+      float a = night * 0.84 * uStrength;
+      gl_FragColor = vec4(min(lights * 0.8 + vec3(0.0, 0.01, 0.03), vec3(1.0)), a);
+    }`,
+});
+const nightMesh = new THREE.Mesh(new THREE.SphereGeometry(R * 1.0018, 128, 64), nightMat);
+nightMesh.renderOrder = 1;
+scene.add(nightMesh);
+const updateSun = () => {
+  const s = subsolarPoint(state.cursor != null && state.cursor < state.end ? new Date(state.cursor * 1000) : new Date());
+  nightMat.uniforms.uSun.value.copy(toVec(s.lat, s.lng).normalize());
+};
+updateSun();
+
+// ---------------------------------------------------------------- capa de fuegos (sombreador propio)
+const fireMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: {uNow: {value: 0}, uFade: {value: 1}, uScale: {value: 1}, uPx: {value: 1}, uTime: {value: 0}, uGain: {value: 1}},
+  vertexShader: `
+    attribute vec3 color; attribute float aSize; attribute float aTime; attribute float aSeed;
+    uniform float uNow, uFade, uScale, uPx, uTime, uGain;
+    varying vec3 vColor; varying float vAlpha;
+    void main(){
+      float age = uNow - aTime;
+      float visible = step(0.0, age);
+      float fresh = exp(-max(age, 0.0) / uFade);
+      float flick = 1.0 + 0.14 * sin(uTime * (2.5 + aSeed * 5.0) + aSeed * 60.0) * step(6.0, aSize);
+      vColor = color;
+      vAlpha = visible * (0.38 + 0.62 * fresh) * uGain;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = visible * aSize * uScale * uPx * flick * (0.8 + 0.2 * fresh);
+    }`,
+  fragmentShader: `
+    varying vec3 vColor; varying float vAlpha;
+    void main(){
+      float r = length(gl_PointCoord - 0.5) * 2.0;
+      if (r > 1.0) discard;
+      float halo = exp(-r * r * 4.5);
+      float core = exp(-r * r * 30.0);
+      vec3 col = mix(vColor, vec3(1.0, 0.96, 0.86), core * 0.9);
+      gl_FragColor = vec4(col, (halo * 0.85 + core) * vAlpha);
+    }`,
+});
+const fireGeom = new THREE.BufferGeometry();
+const fires = new THREE.Points(fireGeom, fireMat);
+fires.renderOrder = 2;
+fires.frustumCulled = false;
+scene.add(fires);
+
+function buildFires() {
+  const n = state.points.length;
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), time = new Float32Array(n), seed = new Float32Array(n);
+  const tmp = new THREE.Color();
+  state.points.forEach((p, i) => {
+    const c = globe.getCoords(p.lat, p.lon, 0.0025);
+    pos.set([c.x, c.y, c.z], i * 3);
+    const k = frpClass(p.frp);
+    tmp.set(k.color);
+    col.set([tmp.r, tmp.g, tmp.b], i * 3);
+    size[i] = k.size;
+    time[i] = (p.t ?? state.start) - state.base;
+    seed[i] = Math.random();
+  });
+  fireGeom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  fireGeom.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  fireGeom.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  fireGeom.setAttribute('aTime', new THREE.BufferAttribute(time, 1));
+  fireGeom.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  fireGeom.computeBoundingSphere();
+}
+
+// ---------------------------------------------------------------- bucle de animación
+const t0 = performance.now();
+let lastSun = 0;
+(function tick() {
+  requestAnimationFrame(tick);
+  const alt = globe.pointOfView().altitude;
+  const u = fireMat.uniforms;
+  u.uTime.value = (performance.now() - t0) / 1000;
+  u.uPx.value = globe.renderer().getPixelRatio();
+  u.uScale.value = Math.min(2.4, Math.max(0.55, 0.62 / Math.pow(alt, 0.42)));
+  u.uGain.value = Math.min(1, 0.55 + 0.35 / Math.max(alt, 0.1));
+  u.uNow.value = (state.cursor ?? state.end) - state.base;
+  nightMat.uniforms.uStrength.value = state.night ? Math.min(1, Math.max(0.15, (alt - 0.08) / 0.9)) : 0;
+  nightMesh.visible = state.night;
+  if (u.uTime.value - lastSun > 20) { lastSun = u.uTime.value; updateSun(); }
+})();
+
+// ---------------------------------------------------------------- fronteras y nombres de países
+let countries = [];
+fetch('https://unpkg.com/globe.gl@2.46.2/example/datasets/ne_110m_admin_0_countries.geojson')
+  .then(r => r.json())
+  .then(geo => {
+    countries = geo.features.filter(f => f.properties.ISO_A2 !== 'AQ').map(f => {
+      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+      let [w, s, e, n] = [180, 90, -180, -90];
+      polys.forEach(p => p[0].forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }));
+      const iso = [f.properties.ISO_A2, f.properties.ISO_A2_EH].find(c => c && c !== '-99');
+      let name = f.properties.NAME;
+      try { if (iso) name = regionNames.of(iso) || name; } catch (_) {}
+      return {name, polys, bbox: [w, s, e, n], feature: f};
+    });
+    showBorders();
+    renderHotspots();
+    if (state.selected) showInfo(state.selected);
+  })
+  .catch(() => {});
+function showBorders() {
+  globe.pathsData(state.borders ? countries.flatMap(c => c.polys.map(p => p[0])) : []);
+}
+const inRing = (ring, x, y) => {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+};
+function countryAt(lat, lng) {
+  for (const c of countries) {
+    const [w, s, e, n] = c.bbox;
+    if (lng < w || lng > e || lat < s || lat > n) continue;
+    if (c.polys.some(p => inRing(p[0], lng, lat) && !p.slice(1).some(h => inRing(h, lng, lat)))) return c.name;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- zonas más activas (celdas de 2°)
+function renderHotspots() {
+  const now = state.cursor ?? state.end;
+  const cells = new Map();
+  for (const p of state.points) {
+    if (p.t > now) continue;
+    const key = `${Math.floor(p.lat / 2)}|${Math.floor(p.lon / 2)}`;
+    const c = cells.get(key) || {n: 0, frp: 0, lat: 0, lon: 0, top: p};
+    c.n++; c.frp += p.frp || 0; c.lat += p.lat; c.lon += p.lon;
+    if ((p.frp || 0) > (c.top.frp || 0)) c.top = p;
+    cells.set(key, c);
+  }
+  const top = [...cells.values()].sort((a, b) => b.n - a.n).slice(0, 6);
+  const max = top[0]?.n || 1;
+  $('hotList').innerHTML = '';
+  top.forEach((c, i) => {
+    const lat = c.lat / c.n, lon = c.lon / c.n;
+    const li = document.createElement('li');
+    const place = countryAt(lat, lon) || 'Zona';
+    li.innerHTML = `<span class="rank">${i + 1}</span><span class="name"></span><span class="cnt num">${nf.format(c.n)}</span><span class="bar"><i style="width:${(100 * c.n / max).toFixed(1)}%"></i></span>`;
+    li.querySelector('.name').textContent = `${place} · ${Math.abs(lat).toFixed(0)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(0)}°${lon >= 0 ? 'E' : 'O'}`;
+    li.title = `${nf.format(c.n)} detecciones · ${nf.format(Math.round(c.frp))} MW en total`;
+    li.addEventListener('click', () => { flyTo(lat, lon, 0.22); select(c.top); });
+    $('hotList').append(li);
+  });
+  if (!top.length) $('hotList').innerHTML = '<li class="muted">Sin detecciones en la ventana</li>';
+}
+
+// ---------------------------------------------------------------- selección y ficha
+function flyTo(lat, lng, altitude, ms = 1800) {
+  controls.autoRotate = false;
+  globe.pointOfView({lat, lng, altitude}, ms);
+}
+function pick(lat, lng) {
+  const altitude = globe.pointOfView().altitude;
+  const limit = Math.max(0.015, altitude * 1.4);
+  const now = state.cursor ?? state.end;
+  const cos = Math.cos(lat * Math.PI / 180);
+  let best = null, bestD = Infinity;
+  for (const p of state.points) {
+    if (p.t > now) continue;
+    const dLat = p.lat - lat, dLng = ((p.lon - lng + 540) % 360 - 180) * cos;
+    const d = dLat * dLat + dLng * dLng;
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  if (!best || Math.sqrt(bestD) > limit) { select(null); return; }
+  select(best);
+}
+function select(p) {
+  state.selected = p;
+  globe.htmlElementsData(p ? [p] : []);
+  updateRings();
+  if (!p) { $('info').classList.remove('open'); return; }
+  controls.autoRotate = false;
+  showInfo(p);
+}
+function showInfo(p) {
+  const c = frpClass(p.frp);
+  const badge = $('infoBadge');
+  badge.querySelector('i').style.cssText = `background:${c.color};box-shadow:0 0 8px ${c.color}`;
+  badge.querySelector('span').textContent = `FRP ${c.key}`;
+  $('infoPlace').textContent = countryAt(p.lat, p.lon) || 'Océano o zona sin país';
+  $('infoWhen').textContent = `${fmtAgo(p.t)} · ${fmtUtc(p.t)}`;
+  $('infoFrp').textContent = p.frp == null ? 'sin dato' : `${p.frp.toLocaleString('es-MX', {maximumFractionDigits: 1})} MW`;
+  const pct = p.frp ? Math.min(100, Math.max(0, Math.log10(Math.max(p.frp, 1)) / 3 * 100)) : 0;
+  $('infoMark').style.left = `${pct}%`;
+  const solar = p.t ? ((new Date(p.t * 1000).getUTCHours() + new Date(p.t * 1000).getUTCMinutes() / 60 + p.lon / 15) % 24 + 24) % 24 : null;
+  const rows = [
+    ['Coordenadas', fmtLat(p.lat, p.lon)],
+    ['Hora solar local', solar == null ? '—' : `${String(Math.floor(solar)).padStart(2, '0')}:${String(Math.floor(solar % 1 * 60)).padStart(2, '0')} (${p.dn === 'D' ? 'día' : p.dn === 'N' ? 'noche' : '—'})`],
+    ['Satélite', ({N: 'NOAA-20', N20: 'NOAA-20', N21: 'NOAA-21'})[p.sat] || p.sat || '—'],
+    ['Confianza', {l: 'baja', n: 'nominal', h: 'alta'}[p.conf] || p.conf || '—'],
+    ['Ingerida en Mongo', fmtUtc(p.ing)],
+  ];
+  $('infoKv').innerHTML = '';
+  rows.forEach(([k, v]) => { $('infoKv').append(Object.assign(document.createElement('dt'), {textContent: k}), Object.assign(document.createElement('dd'), {textContent: v})); });
+  $('firmsLink').href = `https://firms.modaps.eosdis.nasa.gov/map/#d:24hrs;@${p.lon.toFixed(4)},${p.lat.toFixed(4)},12.0z`;
+  $('info').classList.add('open');
+}
+$('closeInfo').addEventListener('click', () => select(null));
+$('copyCoords').addEventListener('click', async () => {
+  if (!state.selected) return;
+  const text = `${state.selected.lat.toFixed(5)}, ${state.selected.lon.toFixed(5)}`;
+  try { await navigator.clipboard.writeText(text); $('copyCoords').textContent = '¡Copiadas!'; } catch (_) { $('copyCoords').textContent = text; }
+  setTimeout(() => { $('copyCoords').textContent = 'Copiar coordenadas'; }, 1800);
+});
+
+let newOnes = [];
+function updateRings() {
+  const live = state.cursor == null;
+  const rings = live ? newOnes.slice(0, 300) : [];
+  if (state.selected) rings.push({...state.selected, selected: true});
+  globe.ringsData(rings);
+}
+
+// ---------------------------------------------------------------- línea de tiempo
+const hist = $('hist');
+function binSeconds() { return state.hours <= 6 ? 900 : state.hours <= 24 ? 3600 : 7200; }
+function drawHist() {
+  const dpr = devicePixelRatio || 1;
+  const w = hist.clientWidth, h = hist.clientHeight;
+  if (!w) return;
+  hist.width = w * dpr; hist.height = h * dpr;
+  const ctx = hist.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+  const span = state.end - state.start;
+  if (span <= 0) return;
+  const bin = binSeconds(), nb = Math.ceil(span / bin);
+  const counts = new Array(nb).fill(0);
+  for (const t of state.times) counts[Math.min(nb - 1, Math.max(0, Math.floor((t - state.start) / bin)))]++;
+  const max = Math.max(1, ...counts);
+  const now = state.cursor ?? state.end;
+  const bw = w / nb;
+  counts.forEach((c, i) => {
+    const bh = c ? Math.max(2, (h - 6) * Math.sqrt(c / max)) : 0;
+    const x = i * bw;
+    const past = state.start + (i + 0.5) * bin <= now;
+    const grad = ctx.createLinearGradient(0, h - bh, 0, h);
+    grad.addColorStop(0, past ? '#ffb347' : '#ffb34740');
+    grad.addColorStop(1, past ? '#ff4a1c' : '#ff4a1c30');
+    ctx.fillStyle = grad;
+    const r = Math.min(2, bw / 4);
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x + 1, h - bh, Math.max(1, bw - 2), bh, [r, r, 0, 0]) : ctx.rect(x + 1, h - bh, Math.max(1, bw - 2), bh);
+    ctx.fill();
+  });
+  const cx = (now - state.start) / span * w;
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = '#fff'; ctx.shadowBlur = 8;
+  ctx.fillRect(Math.min(w - 2, Math.max(0, cx - 1)), 0, 2, h);
+  ctx.shadowBlur = 0;
+  const ticks = 5;
+  $('axis').innerHTML = '';
+  for (let i = 0; i < ticks; i++) {
+    const t = state.start + span * i / (ticks - 1);
+    $('axis').append(Object.assign(document.createElement('span'), {
+      textContent: new Date(t * 1000).toLocaleString('es-MX', {timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false, ...(state.hours > 24 ? {day: 'numeric', month: 'short'} : {})}) + (i === ticks - 1 ? ' UTC' : ''),
+    }));
+  }
+}
+function visibleCount(now) {
+  let lo = 0, hi = state.times.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (state.times[mid] <= now) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+function setCursor(t, {fromPlay = false} = {}) {
+  if (!fromPlay) stopPlay();
+  if (t == null || t >= state.end - 1) { state.cursor = null; } else { state.cursor = Math.max(state.start, t); }
+  const live = state.cursor == null;
+  $('goLive').hidden = live;
+  $('cursorLabel').textContent = live ? 'ahora' : fmtUtc(state.cursor);
+  $('count').textContent = nf.format(live ? state.points.length : visibleCount(state.cursor));
+  $('countSub').textContent = live ? `detecciones · últimas ${state.hours} h` : 'detecciones vistas hasta ese momento';
+  setLive(live ? 'live' : 'replay');
+  updateSun();
+  drawHist();
+  updateRings();
+  if (!fromPlay || Math.random() < 0.08) renderHotspots();
+}
+let dragging = false;
+const cursorFromEvent = e => {
+  const r = hist.getBoundingClientRect();
+  return state.start + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (state.end - state.start);
+};
+hist.addEventListener('pointerdown', e => { dragging = true; hist.setPointerCapture(e.pointerId); setCursor(cursorFromEvent(e)); });
+hist.addEventListener('pointermove', e => { if (dragging) setCursor(cursorFromEvent(e)); });
+hist.addEventListener('pointerup', () => { dragging = false; renderHotspots(); });
+$('goLive').addEventListener('click', () => { setCursor(null); renderHotspots(); });
+
+let playRaf = null;
+const PLAY_MS = 16000;
+function stopPlay() {
+  if (playRaf) cancelAnimationFrame(playRaf);
+  playRaf = null; state.playing = false;
+  $('playIcon').innerHTML = '<path d="M4 2.5v11l9-5.5z" fill="currentColor"/>';
+}
+function togglePlay() {
+  if (state.playing) { stopPlay(); renderHotspots(); return; }
+  if (!state.points.length) return;
+  state.playing = true;
+  $('playIcon').innerHTML = '<path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor"/>';
+  const from = state.cursor == null ? state.start : state.cursor;
+  const t0 = performance.now() - (from - state.start) / (state.end - state.start) * PLAY_MS;
+  const step = now => {
+    const k = (now - t0) / PLAY_MS;
+    if (k >= 1) { stopPlay(); setCursor(null); renderHotspots(); return; }
+    setCursor(state.start + k * (state.end - state.start), {fromPlay: true});
+    playRaf = requestAnimationFrame(step);
+  };
+  playRaf = requestAnimationFrame(step);
+}
+$('play').addEventListener('click', togglePlay);
+
+// ---------------------------------------------------------------- datos
+function setLive(mode, text) {
+  const el = $('live');
+  el.classList.toggle('err', mode === 'err');
+  el.classList.toggle('replay', mode === 'replay');
+  $('liveText').textContent = text || (mode === 'replay' ? 'Repetición' : 'En vivo');
+}
+let toastTimer;
+function toast(list) {
+  if (!list.length) return;
+  const top = list.reduce((a, b) => ((b.frp || 0) > (a.frp || 0) ? b : a));
+  $('toastText').innerHTML = `<b>+${nf.format(list.length)}</b> detecciones nuevas desde la última actualización`;
+  $('toastGo').onclick = () => { flyTo(top.lat, top.lon, 0.3); select(top); $('toast').classList.remove('show'); };
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 9000);
+}
+async function refresh() {
+  try {
+    const response = await fetch(`/api/fires?hours=${state.hours}`, {cache: 'no-store'});
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    const idx = Object.fromEntries(data.columns.map((c, i) => [c, i]));
+    const points = data.rows.map(r => ({lat: r[idx.lat], lon: r[idx.lon], frp: r[idx.frp], t: r[idx.t], ing: r[idx.ing], sat: r[idx.sat], dn: r[idx.dn], conf: r[idx.conf]}));
+    points.sort((a, b) => (a.t || 0) - (b.t || 0));
+    newOnes = (state.firstLoad || state.lastIngested == null) ? [] : points.filter(p => p.ing && p.ing > state.lastIngested);
+    state.lastIngested = data.newest_ingested ?? state.lastIngested;
+    state.points = points;
+    state.times = points.map(p => p.t || 0);
+    state.end = Math.max(data.generated_at, data.newest_acq || 0);
+    state.start = data.generated_at - data.hours * 3600;
+    state.base = state.start;
+    fireMat.uniforms.uFade.value = data.hours * 3600 * 0.3;
+    buildFires();
+    $('countSub').textContent = `detecciones · últimas ${data.hours} h`;
+    $('newCount').textContent = state.firstLoad ? '—' : `+${nf.format(newOnes.length)}`;
+    $('newCount').classList.toggle('new', !state.firstLoad && newOnes.length > 0);
+    $('newest').textContent = fmtAgo(data.newest_acq);
+    $('newest').title = fmtUtc(data.newest_acq);
+    $('updated').textContent = new Date().toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+    if (!state.firstLoad) toast(newOnes);
+    if (!state.playing) setCursor(state.cursor);
+    renderHotspots();
+    state.firstLoad = false;
+    if (document.body.classList.contains('loading')) {
+      document.body.classList.remove('loading');
+      controls.autoRotate = state.rotate;
+    }
+  } catch (error) {
+    setLive('err', 'Sin conexión con la API · reintentando');
+    $('loaderText').textContent = 'Esperando a la API de detecciones…';
+  }
+}
+
+// ---------------------------------------------------------------- controles
+REGIONS.forEach((r, i) => {
+  const b = Object.assign(document.createElement('button'), {className: 'chip', textContent: r.name});
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
+    select(null);
+    flyTo(r.lat, r.lng, r.alt);
+    if (i === 0 && state.rotate) setTimeout(() => { controls.autoRotate = true; }, 1900);
+  });
+  $('regions').append(b);
+});
+$('windows').addEventListener('click', event => {
+  const h = Number(event.target.dataset.h);
+  if (!h || h === state.hours) return;
+  stopPlay();
+  state.hours = h; state.firstLoad = true; state.cursor = null; newOnes = [];
+  document.querySelectorAll('#windows button').forEach(b => b.classList.toggle('on', Number(b.dataset.h) === h));
+  refresh();
+});
+const toggle = (id, key, apply) => $(id).addEventListener('click', () => {
+  state[key] = !state[key];
+  $(id).setAttribute('aria-pressed', String(state[key]));
+  apply();
+});
+toggle('tNight', 'night', () => {});
+toggle('tBorders', 'borders', showBorders);
+toggle('tRotate', 'rotate', () => { controls.autoRotate = state.rotate && !state.selected; });
+$('tRotate').setAttribute('aria-pressed', String(state.rotate));
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea')) return;
+  if (e.key === 'Escape') select(null);
+  else if (e.key === ' ') { e.preventDefault(); $('tRotate').click(); }
+  else if (e.key === 'p' || e.key === 'P') togglePlay();
+  else if (e.key === 'r' || e.key === 'R') $('regions').firstChild.click();
+});
+
+// Expuesto para demos desde la consola y para las pruebas automatizadas.
+window.firmsGlobe = {globe, layers: {fires, nightMesh}, state, pick, select, refresh, flyTo, setCursor, togglePlay, countryAt};
+
+refresh();
+setInterval(() => { if (!state.playing) refresh(); }, REFRESH_MS);
+setInterval(() => { if (state.points.length) $('newest').textContent = fmtAgo(Math.max(...state.times.slice(-1))); }, 30000);
 </script>
 </body>
 </html>
